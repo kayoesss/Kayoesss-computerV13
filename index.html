@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS Camp Quiz - กิจกรรมฐานคอมพิวเตอร์ (เลือกขนาดทีม 2-4 คน & เลือกระดับความยากรายคน)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Kanit', sans-serif; }
+        .glass {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="p-4 border-b border-slate-800 bg-slate-900/60 sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-2xl mx-auto flex justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+                <div class="bg-cyan-500 p-2 rounded-lg text-slate-950 font-bold">
+                    <i class="fa-solid fa-laptop-code"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-cyan-400">CS CAMP QUIZ</h1>
+                    <p class="text-xs text-slate-400">ฐานคอมพิวเตอร์ ม.1-ม.6 • 1 กลุ่ม = 1 แต้ม</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="toggleLeaderboardModal()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-amber-500/30 transition">
+                    <i class="fa-solid fa-ranking-star text-amber-400"></i>
+                    <span class="hidden sm:inline">สถิติอันดับ</span>
+                </button>
+                <button onclick="toggleQRModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-xs flex items-center gap-1 border border-slate-700 transition" title="สแกนเข้าเว็บ">
+                    <i class="fa-solid fa-qrcode text-cyan-400"></i>
+                </button>
+                <!-- Staff Controls at Top-Right (Password 1234 required) -->
+                <button onclick="openStaffSettingsModal()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition" title="สตาฟตั้งค่าเกณฑ์ผ่าน">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span class="hidden sm:inline">ตั้งเกณฑ์</span>
+                </button>
+                <button onclick="promptStaffUnlock()" class="bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 border border-rose-800/60 transition" title="สตาฟปลดล็อคเครื่อง">
+                    <i class="fa-solid fa-lock"></i>
+                    <span class="hidden sm:inline">ปลดล็อค</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl">
+
+            <!-- SCREEN 1: GROUP REGISTRATION -->
+            <div id="screen-select" class="glass rounded-2xl p-6 shadow-2xl space-y-6">
+                <div class="text-center space-y-2">
+                    <span class="bg-cyan-500/10 text-cyan-400 text-xs font-semibold px-3 py-1 rounded-full border border-cyan-500/20">
+                        เลือกระดับความยากได้รายคน • เวลาคนละ <span id="display-time-badge" class="font-bold text-cyan-300">1</span> นาที (10 ข้อ) • ตัวช่วยใบ้ 3 ครั้ง/คน + เฉลยเมื่อตอบผิด
+                    </span>
+                    <h2 class="text-2xl font-bold">ลงทะเบียนกลุ่มเข้าทดสอบ</h2>
+                    <p class="text-slate-400 text-xs sm:text-sm">
+                        เกณฑ์ผ่านปัจจุบัน: <span id="display-threshold-badge" class="text-amber-400 font-bold">6.0 / 10 คะแนน</span> • ผ่านรับ <span class="text-emerald-400 font-bold">1 แต้ม/กลุ่ม</span> (ทุกระดับได้ 1 แต้มเท่ากัน)
+                    </p>
+                </div>
+
+                <!-- Team Size Selector (2, 3 or 4 people) -->
+                <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <label class="block text-xs font-semibold text-slate-300">กลุ่มเรามีกี่คน? (2, 3 หรือ 4 คน) *</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" id="btn-size-2" onclick="setTeamSize(2)" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-user-group"></i> 2 คน
+                        </button>
+                        <button type="button" id="btn-size-3" onclick="setTeamSize(3)" class="py-2.5 px-3 rounded-xl border-2 border-cyan-500 bg-cyan-500/15 text-cyan-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-users"></i> 3 คน
+                        </button>
+                        <button type="button" id="btn-size-4" onclick="setTeamSize(4)" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-users"></i> 4 คน
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Registration Form (Each person chooses their own difficulty!) -->
+                <div class="space-y-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                    <div>
+                        <label class="block text-xs font-semibold text-amber-400 mb-1">ชื่อกลุ่ม / เลขกลุ่ม *</label>
+                        <input type="text" id="group-name" placeholder="เช่น กลุ่มที่ 1 หรือ กลุ่ม ByteSquad" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 transition">
+                    </div>
+
+                    <div id="members-inputs" class="space-y-2.5 pt-1">
+                        <!-- Rendered dynamically for 2, 3 or 4 members with individual difficulty selector -->
+                    </div>
+
+                    <p id="reg-error" class="hidden text-xs text-rose-400 font-medium">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>กรุณากรอกชื่อกลุ่มและชื่อสมาชิกให้ครบทุกคนตามจำนวนคนในกลุ่ม
+                    </p>
+                </div>
+
+                <!-- Start Button -->
+                <button onclick="startGroupSession()" class="w-full py-4 rounded-xl font-bold text-lg bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 shadow-lg shadow-cyan-500/20 transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> เริ่มทำแบบทดสอบทีละคน (คนละ <span id="start-btn-time-text">1</span> นาที)
+                </button>
+            </div>
+
+            <!-- SCREEN 2: QUIZ INTERFACE -->
+            <div id="screen-quiz" class="hidden glass rounded-2xl p-6 shadow-2xl space-y-6">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 font-semibold">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span id="quiz-group-tag" class="text-cyan-400 font-bold">กลุ่ม</span>
+                            <span class="text-slate-600">|</span>
+                            <span id="quiz-member-tag" class="text-amber-300">คนที่ 1</span>
+                            <span id="quiz-diff-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-cyan-300 border border-slate-700">ระดับ</span>
+                        </div>
+                        <div id="timer-box" class="flex items-center gap-1.5 bg-slate-800/80 px-3 py-1 rounded-full text-cyan-400 border border-slate-700">
+                            <i class="fa-solid fa-stopwatch"></i>
+                            <span id="timer-display" class="font-mono font-bold text-sm">01:00</span>
+                        </div>
+                        <span id="quiz-progress-text">ข้อ 1 / 10</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="bg-cyan-500 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-h-[72px] flex items-center flex-grow">
+                        <h3 id="question-text" class="text-lg font-semibold text-slate-100 leading-relaxed">
+                            กำลังโหลดคำถาม...
+                        </h3>
+                    </div>
+                    <button type="button" id="btn-hint" onclick="useHint()" class="shrink-0 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-lightbulb text-amber-400"></i>
+                        <span>ใบ้</span>
+                        <span id="hint-count-badge" class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-md text-[10px] font-black">3</span>
+                    </button>
+                </div>
+
+                <!-- Hint Box (Shown when user clicks Hint) -->
+                <div id="hint-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
+                    <i class="fa-solid fa-lightbulb text-amber-400 mt-0.5 text-sm shrink-0"></i>
+                    <div id="hint-text" class="leading-relaxed"></div>
+                </div>
+
+                <div id="options-container" class="grid gap-3"></div>
+
+                <!-- Wrong Answer Knowledge Explanation Box -->
+                <div id="explanation-box" class="hidden bg-rose-950/50 border border-rose-500/40 rounded-xl p-4 text-xs text-rose-100 space-y-1.5">
+                    <div class="flex items-center gap-1.5 font-bold text-rose-300 text-sm">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>ยังไม่ถูกนะ — มาดูคำอธิบายกัน:</span>
+                    </div>
+                    <p id="explanation-correct-ans" class="text-emerald-300 font-semibold"></p>
+                    <p id="explanation-detail" class="text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <button id="btn-next" onclick="nextQuestion()" disabled class="w-full py-3.5 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed transition duration-200">
+                    ข้อถัดไป <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- SCREEN 3: INTERMEDIATE MEMBER HANDOFF -->
+            <div id="screen-handoff" class="hidden glass rounded-2xl p-6 shadow-2xl text-center space-y-5">
+                <div class="w-14 h-14 bg-cyan-500/20 text-cyan-400 rounded-full flex items-center justify-center mx-auto text-2xl border border-cyan-500/30">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-xs text-cyan-400 font-semibold" id="handoff-group-title">ชื่อกลุ่ม</p>
+                    <h3 class="text-2xl font-bold text-white" id="handoff-done-msg">สมาชิกคนที่ 1 ทำเสร็จแล้ว!</h3>
+                    <p class="text-xs text-slate-400">คะแนนรอบนี้: <span id="handoff-score" class="text-amber-300 font-bold">0 / 10</span></p>
+                </div>
+
+                <div id="handoff-scores-list" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-left text-xs space-y-1.5"></div>
+
+                <button onclick="startNextMemberQuiz()" id="btn-next-member" class="w-full py-4 rounded-xl font-bold text-base bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-lg transition">
+                    ส่งต่อให้สมาชิกคนถัดไปเริ่มทำ <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- SCREEN 4: FINAL GROUP RESULT & LOCK -->
+            <div id="screen-result" class="hidden glass rounded-2xl p-6 shadow-2xl space-y-6 text-center">
+                <div id="result-header" class="space-y-2"></div>
+
+                <!-- Individual Scores Breakdown -->
+                <div id="member-scores-summary" class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 text-left space-y-2 text-xs"></div>
+
+                <!-- Voucher Ticket (Shown when Passed) -->
+                <div id="voucher-card" class="hidden relative overflow-hidden bg-gradient-to-br from-amber-500/20 via-slate-900 to-amber-900/30 border-2 border-amber-500/50 rounded-2xl p-6 text-slate-100 shadow-xl space-y-4">
+                    <div class="border-b border-amber-500/30 pb-3 flex justify-between items-start">
+                        <div class="text-left">
+                            <span class="text-[10px] uppercase font-bold tracking-widest text-amber-400">คูปองรับแต้มประจำกลุ่ม</span>
+                            <h4 class="font-bold text-xl text-amber-200" id="voucher-group-title">ชื่อกลุ่ม</h4>
+                            <p id="voucher-members-info" class="text-[11px] text-amber-300/80 mt-1 leading-relaxed"></p>
+                        </div>
+                        <i class="fa-solid fa-award text-3xl text-amber-400"></i>
+                    </div>
+
+                    <div class="py-2">
+                        <span class="text-xs text-slate-400">รางวัลที่ได้รับ</span>
+                        <div class="text-5xl font-black text-amber-400 tracking-tight my-1">
+                            1 แต้ม
+                        </div>
+                        <span class="text-xs text-amber-300 font-medium bg-amber-500/20 px-2.5 py-1 rounded-full border border-amber-500/30 inline-block">
+                            จำกัดกลุ่มละ 1 แต้ม (ทุกระดับได้ 1 แต้ม)
+                        </span>
+                    </div>
+
+                    <div class="bg-slate-950/80 p-3 rounded-xl border border-amber-500/30 flex justify-between items-center text-xs">
+                        <span class="text-slate-400">รหัสอ้างอิงสตาฟ:</span>
+                        <span id="voucher-code" class="font-mono font-bold text-amber-300 text-sm tracking-widest">GRP-0000</span>
+                    </div>
+
+                    <p class="text-[11px] text-amber-300/80 italic">⚡ โปรดยื่นหน้าจอนี้ให้พี่สตาฟเพื่อรับแต้มและปลดล็อคเครื่อง</p>
+                </div>
+
+                <!-- Failed Lock Box (Shown when Failed - CANNOT retry without staff password 1234) -->
+                <div id="failed-lock-section" class="hidden space-y-3 pt-1">
+                    <div class="bg-rose-950/50 border border-rose-500/40 rounded-xl p-4 text-xs text-rose-200 space-y-2">
+                        <div class="flex items-center justify-center gap-1.5 font-bold text-sm text-rose-300">
+                            <i class="fa-solid fa-lock"></i> ระบบล็อคหน้าจอชั่วคราว (ยังไม่ได้รับแต้ม)
+                        </div>
+                        <p class="text-slate-300 leading-relaxed">
+                            ให้น้องๆ วนไปเล่นฐานอื่นก่อน เมื่อพร้อมแก้ตัวรอบใหม่ให้ติดต่อพี่สตาฟกรอกรหัสปลดล็อคครับ
+                        </p>
+                        <button onclick="promptStaffUnlock()" class="mt-2 w-full py-2.5 rounded-lg font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-key"></i> พี่สตาฟกรอกรหัสปลดล็อค (1234)
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="toggleLeaderboardModal()" class="w-full py-2.5 rounded-xl font-semibold text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                    <i class="fa-solid fa-ranking-star mr-1"></i> ดูบันทึกสถิติอันดับคะแนนสูงสุดของค่าย
+                </button>
+            </div>
+
+            <!-- SCREEN 5: PERSISTENT LOCK SCREEN -->
+            <div id="screen-locked" class="hidden glass rounded-2xl p-8 shadow-2xl text-center space-y-4">
+                <div id="locked-icon-box" class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl border border-emerald-500/30">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h3 id="locked-title" class="text-2xl font-bold text-emerald-400">กลุ่มนี้ได้รับแต้มไปแล้ว!</h3>
+                <p id="locked-group-name" class="text-base font-bold text-slate-100"></p>
+                <p id="locked-desc" class="text-xs text-slate-400 leading-relaxed">
+                    ระบบล็อคหน้าจอไว้เพื่อป้องกันการกดเล่นซ้ำ ต้องให้พี่สตาฟกรอกรหัส 1234 เท่านั้นจึงจะปลดล็อคได้
+                </p>
+                <div id="locked-voucher-area" class="pt-1"></div>
+                <button onclick="promptStaffUnlock()" class="w-full py-3 rounded-xl font-bold text-xs bg-rose-950/70 hover:bg-rose-900/90 text-rose-200 border border-rose-700/60 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-key"></i> พี่สตาฟกรอกรหัสปลดล็อคเครื่อง (1234)
+                </button>
+                <button onclick="toggleLeaderboardModal()" class="w-full py-2.5 rounded-xl font-semibold text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                    <i class="fa-solid fa-ranking-star mr-1"></i> ดูบันทึกสถิติอันดับคะแนนสูงสุด
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- STAFF SETTINGS MODAL (Protected by 1234) -->
+    <div id="staff-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass max-w-md w-full p-6 rounded-2xl space-y-4 relative border border-slate-700">
+            <button onclick="closeStaffSettingsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-1">
+                <h3 class="text-lg font-bold text-cyan-400"><i class="fa-solid fa-sliders mr-1.5"></i>ตั้งค่าเกณฑ์ผ่าน (สำหรับพี่สตาฟ)</h3>
+                <p class="text-xs text-slate-400">กำหนดคะแนนเฉลี่ยขั้นต่ำที่กลุ่มต้องทำให้ถึงเพื่อรับ 1 แต้ม</p>
+            </div>
+
+            <div class="space-y-3 bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+                <div>
+                    <label class="block text-xs font-semibold text-amber-400 mb-1.5">เกณฑ์คะแนนเฉลี่ยผ่าน (เต็ม 10)</label>
+                    <select id="modal-pass-threshold" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                        <option value="5">ผ่าน 5.0 / 10 คะแนนขึ้นไป</option>
+                        <option value="5.5">ผ่าน 5.5 / 10 คะแนนขึ้นไป</option>
+                        <option value="6">ผ่าน 6.0 / 10 คะแนนขึ้นไป (แนะนำ)</option>
+                        <option value="6.5">ผ่าน 6.5 / 10 คะแนนขึ้นไป</option>
+                        <option value="7">ผ่าน 7.0 / 10 คะแนนขึ้นไป</option>
+                        <option value="7.5">ผ่าน 7.5 / 10 คะแนนขึ้นไป</option>
+                        <option value="8">ผ่าน 8.0 / 10 คะแนนขึ้นไป</option>
+                        <option value="9">ผ่าน 9.0 / 10 คะแนนขึ้นไป</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-cyan-400 mb-1.5">เกณฑ์เวลาต่อคน (เลือกได้ 1 - 5 นาที)</label>
+                    <select id="modal-time-limit" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                        <option value="1">1 นาที / คน</option>
+                        <option value="2">2 นาที / คน</option>
+                        <option value="3">3 นาที / คน</option>
+                        <option value="4">4 นาที / คน</option>
+                        <option value="5">5 นาที / คน (สูงสุด)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="saveStaffSettingsFromModal()" class="w-full py-3 rounded-xl font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+                <i class="fa-solid fa-check mr-1"></i> บันทึกเกณฑ์คะแนน
+            </button>
+        </div>
+    </div>
+
+    <!-- LEADERBOARD MODAL (STATS FOR STUDENTS) -->
+    <div id="leaderboard-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass max-w-xl w-full p-6 rounded-2xl space-y-4 relative border border-slate-700 max-h-[85vh] flex flex-col">
+            <button onclick="toggleLeaderboardModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-1">
+                <h3 class="text-lg font-bold text-amber-400"><i class="fa-solid fa-ranking-star mr-1.5"></i>บันทึกสถิติคะแนนเฉลี่ยสูงสุด</h3>
+                <p class="text-xs text-slate-400">แสดงกลุ่มที่ทำคะแนนเฉลี่ยสูงสุดของค่าย (เรียงจากมากไปน้อย)</p>
+            </div>
+
+            <div id="leaderboard-list" class="overflow-y-auto space-y-2.5 pr-1 flex-grow text-xs">
+                <!-- Dynamic Leaderboard Items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Modal -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass max-w-sm w-full p-6 rounded-2xl text-center space-y-4 relative border border-slate-700">
+            <button onclick="toggleQRModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-lg font-bold text-cyan-400">สแกนเข้าทำกิจกรรม</h3>
+            <div class="bg-white p-4 rounded-xl inline-block mx-auto shadow-lg" id="qrcode-box"></div>
+            <p class="text-xs text-slate-400">สแกน QR Code เพื่อเข้าสู่หน้ากิจกรรมของกลุ่ม</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="p-4 text-center text-xs text-slate-500 border-t border-slate-800/50">
+        Computer Camp Quiz App &copy; 2026 • สำหรับนักเรียน ม.1 - ม.6 • เลือกเวลาได้คนละ 1-5 นาที
+    </footer>
+
+    <script>
+        const STAFF_PIN = "1234";
+
+        // 30 EASY Questions (เหมาะสำหรับ ม.1-ม.3 หรือพื้นฐานทั่วไป)
+        const easyQuestions = [
+            { q: "อุปกรณ์ใดทำหน้าที่เป็นหน่วยประมวลผลกลาง (CPU) ของคอมพิวเตอร์?", options: ["หน่วยควบคุมและคำนวณหลัก", "หน่วยเก็บข้อมูลสำรองถาวร", "หน่วยแสดงผลภาพบนหน้าจอ", "หน่วยแปลงไฟกระแสสลับ"], answer: 0, hint: "ใบ้: มันคือ 'สมอง' ของคอมพิวเตอร์ ที่คอยคิดคำนวณและสั่งการอุปกรณ์อื่นๆ", explanation: "CPU ย่อมาจาก Central Processing Unit ทำหน้าที่ควบคุมและประมวลผลคำสั่งหลัก ส่วนหน่วยเก็บข้อมูลถาวรคือ SSD/HDD และจอภาพคือหน่วยแสดงผล" },
+            { q: "ข้อใดคืออุปกรณ์นำเข้าข้อมูล (Input Device) ทั้งหมด?", options: ["คีย์บอร์ด, เมาส์, ไมโครโฟน", "จอภาพ, ลำโพง, เครื่องพิมพ์", "ซีพียู, แรม, ฮาร์ดดิสก์", "เราเตอร์, สายแลน, แฟลชไดรฟ์"], answer: 0, hint: "ใบ้: ลองนึกถึงอุปกรณ์ที่เราใช้ 'ป้อนคำสั่งหรือเสียง' เข้าไปในเครื่องคอมพิวเตอร์", explanation: "คีย์บอร์ด เมาส์ และไมโครโฟน เป็นอุปกรณ์รับข้อมูลเข้าสู่ระบบ ส่วนจอภาพ ลำโพง และเครื่องพิมพ์ เป็นอุปกรณ์แสดงผล (Output)" },
+            { q: "1 Byte มีค่าเท่ากับกี่ Bit?", options: ["8 Bit", "4 Bit", "16 Bit", "10 Bit"], answer: 0, hint: "ใบ้: ตัวเลขฐานสองที่นิยมใช้รวมกลุ่มกันเป็น 1 ไบต์ คือเลขยกกำลังของ 2 ที่เท่ากับ 8", explanation: "1 Byte เท่ากับ 8 Bit (บิต 1 ตัวมีค่า 0 หรือ 1 เมื่อรวมกัน 8 บิตจะได้ 1 ไบต์)" },
+            { q: "คีย์ลัด `Ctrl + Z` ในโปรแกรมทั่วไปใช้ทำอะไร?", options: ["ยกเลิกการทำล่าสุด (Undo)", "ตัดข้อความ (Cut)", "วางข้อความ (Paste)", "บันทึกไฟล์ (Save)"], answer: 0, hint: "ใบ้: เผลอลบข้อความผิดไป อยากย้อนกลับไปขั้นก่อนหน้า ต้องกดปุ่มนี้", explanation: "Ctrl + Z คือ Undo หรือการย้อนกลับคำสั่งล่าสุด ส่วน Ctrl + C คือคัดลอก Ctrl + V คือวาง และ Ctrl + S คือบันทึก" },
+            { q: "คีย์ลัด `Ctrl + C` และ `Ctrl + V` ใช้ทำอะไรตามลำดับ?", options: ["คัดลอก และ วาง", "ตัด และ ลบ", "บันทึก และ พิมพ์", "ค้นหา และ แทนที่"], answer: 0, hint: "ใบ้: C มาจาก Copy ส่วน V อยู่ใกล้ C บนแป้นพิมพ์ ใช้แปะสิ่งที่ก๊อปปี้ไว้", explanation: "Ctrl + C ใช้คัดลอก (Copy) ข้อมูลเก็บไว้ชั่วคราว และ Ctrl + V ใช้แปะ/วาง (Paste) ข้อมูลลงตำแหน่งที่ต้องการ" },
+            { q: "คีย์ลัด `Ctrl + A` ใช้ทำอะไร?", options: ["เลือกทั้งหมด (Select All)", "เปิดหน้าต่างใหม่", "ปิดโปรแกรมทันที", "ค้นหาคำ"], answer: 0, hint: "ใบ้: ตัวอักษร A ย่อมาจาก All ที่แปลว่า 'ทั้งหมด'", explanation: "Ctrl + A คือ Select All ใช้คลุมดำหรือเลือกข้อความ/ไฟล์ทั้งหมดในหน้าหรือโฟลเดอร์นั้น" },
+            { q: "หน่วยวัดความจุข้อมูลข้อใดใหญ่ที่สุด?", options: ["Terabyte (TB)", "Kilobyte (KB)", "Megabyte (MB)", "Byte (B)"], answer: 0, hint: "ใบ้: เรียงจากเล็กไปใหญ่: B -> KB -> MB -> GB -> TB", explanation: "1 Terabyte (TB) มีขนาดใหญ่ที่สุดในตัวเลือก โดย 1 TB ≈ 1,024 GB ส่วน KB และ MB มีขนาดเล็กกว่ามาก" },
+            { q: "ข้อใดอธิบายความแตกต่างระหว่าง RAM และ Storage (SSD/HDD) ได้ถูกต้อง?", options: ["RAM เก็บข้อมูลชั่วคราวขณะทำงาน ส่วน Storage เก็บถาวร", "Storage เร็วกว่า RAM เสมอและลบข้อมูลเมื่อปิดเครื่อง", "RAM ใช้เก็บไฟล์วิดีโอขนาดใหญ่ถาวร", "ทั้งสองอย่างทำหน้าที่เหมือนกันทุกประการ"], answer: 0, hint: "ใบ้: ตัวหนึ่งเก็บข้อมูลตอนเปิดโปรแกรมอยู่ อีกตัวเก็บไฟล์ถาวรแม้ปิดเครื่องไปแล้ว", explanation: "RAM เป็นหน่วยความจำชั่วคราวที่ช่วยให้โปรแกรมทำงานลื่นไหล ส่วน SSD/HDD เก็บข้อมูลถาวรแม้ปิดเครื่องไปแล้ว" },
+            { q: "ข้อใดคือบริการ Cloud Storage ของ Google?", options: ["Google Drive", "iCloud", "OneDrive", "Dropbox"], answer: 0, hint: "ใบ้: ชื่อบริการฝากไฟล์บนคลาวด์ที่ขึ้นต้นด้วยคำว่า Google", explanation: "Google Drive เป็นบริการเก็บไฟล์บนคลาวด์ของ Google ส่วน iCloud เป็นของ Apple และ OneDrive เป็นของ Microsoft" },
+            { q: "โปรโตคอลใดช่วยเข้ารหัสข้อมูลระหว่างเบราว์เซอร์กับเว็บไซต์ให้ปลอดภัย (มีรูปแม่กุญแจ)?", options: ["HTTPS", "HTTP", "FTP", "Telnet"], answer: 0, hint: "ใบ้: เหมือนกับ HTTP แต่มีตัวอักษร 'S' ต่อท้ายที่ย่อมาจาก Secure", explanation: "HTTPS ย่อมาจาก HyperText Transfer Protocol Secure มีการเข้ารหัสข้อมูล (TLS/SSL) ทำให้ปลอดภัยกว่า HTTP ธรรมดา" },
+            { q: "การโจมตีแบบ Phishing คือลักษณะใด?", options: ["หลอกลวงให้เหยื่อกรอกข้อมูลส่วนตัวหรือรหัสผ่านผ่านลิงก์/ข้อความปลอม", "ส่งกระแสไฟฟ้าเกินเข้าสู่พอร์ต USB", "ใช้แม่เหล็กแรงสูงลบข้อมูลบน SSD", "เปลี่ยนภาษาแป้นพิมพ์โดยไม่ตั้งใจ"], answer: 0, hint: "ใบ้: คำนี้พ้องเสียงกับ 'Fishing' ที่แปลว่าการตกปลา โดยใช้เหยื่อล่อให้ติดกับ", explanation: "Phishing คือการสร้างลิงก์ ข้อความ หรือหน้าเว็บปลอม เพื่อหลอกให้เหยื่อกรอกรหัสผ่านหรือข้อมูลส่วนตัว" },
+            { q: "ข้อใดคือการตั้งรหัสผ่าน (Password) ที่ปลอดภัยที่สุด?", options: ["C@mp2026#Sec!", "12345678", "password123", "ชื่อเล่นของตัวเอง"], answer: 0, hint: "ใบ้: รหัสผ่านที่ดีควรยาว มีทั้งตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ ไม่ใช่คำเดาง่าย", explanation: "รหัสผ่านที่ปลอดภัยควรมีความยาวและผสมผสานตัวอักษรหลายรูปแบบ รวมถึงสัญลักษณ์พิเศษ หลีกเลี่ยงตัวเลขเรียงกันหรือคำพบบ่อย" },
+            { q: "Two-Factor Authentication (2FA) ช่วยเพิ่มความปลอดภัยอย่างไร?", options: ["ต้องยืนยันตัวตนมากกว่า 1 ขั้นตอน แม้รู้รหัสผ่านก็เข้ายากขึ้น", "ทำให้ล็อกอินได้เร็วขึ้นโดยไม่ต้องใช้รหัสผ่าน", "ช่วยให้เน็ตแรงขึ้นขณะดาวน์โหลด", "ลบไฟล์ขยะอัตโนมัติทุกชั่วโมง"], answer: 0, hint: "ใบ้: มีการยืนยันตัวตน '2 ชั้น' เช่น รหัสผ่านบวกรหัส OTP หรือแอปยืนยันตัวตน", explanation: "2FA เพิ่มความปลอดภัยโดยต้องผ่านการยืนยันตัวตนมากกว่า 1 ขั้นตอน แม้ผู้โจมตีรู้รหัสผ่านก็ยังเข้าบัญชีได้ยากขึ้น" },
+            { q: "ข้อใดคือพฤติกรรมที่ถูกต้องเมื่อพบบัญชีแปลกหน้าส่งลิงก์น่าสงสัยมาให้?", options: ["ไม่กดลิงก์ ไม่กรอกรหัสผ่าน และบล็อกหรือรายงาน", "กรอกรหัสผ่านเพื่อดูว่าลิงก์พาไปหน้าไหน", "ส่งต่อให้เพื่อนทุกกลุ่มช่วยกดดู", "โอนเงินยืนยันตัวตน"], answer: 0, hint: "ใบ้: อย่าเพิ่งกด อย่ากรอกข้อมูลส่วนตัว และช่วยกันเฝ้าระวังบัญชีน่าสงสัย", explanation: "เมื่อเจอลิงก์แปลกหน้าไม่ควรคลิกหรือกรอกรหัสผ่านเด็ดขาด ควรตรวจสอบให้แน่ใจ บล็อก หรือแจ้งผู้ดูแลระบบ" },
+            { q: "เมื่อใช้งานคอมพิวเตอร์สาธารณะในค่าย สิ่งใดควรทำหลังใช้งานเสร็จ?", options: ["ออกจากระบบบัญชีส่วนตัว (Log out) และปิดแท็บส่วนตัว", "เปิดบัญชีค้างไว้เสมอ", "บันทึกพาสเวิร์ดลงบนหน้าจอ", "ถอดปลั๊กไฟทันทีโดยไม่ปิดเครื่อง"], answer: 0, hint: "ใบ้: ป้องกันไม่ให้คนถัดไปเข้ามาใช้บัญชีหรือเห็นข้อมูลส่วนตัวของเราต่อ", explanation: "หลังใช้เครื่องสาธารณะควร Log out บัญชีทั้งหมดและปิดหน้าต่าง/แท็บให้เรียบร้อย เพื่อป้องกันการสวมรอยใช้งาน" },
+            { q: "HTML ใช้สำหรับกำหนดสิ่งใดในหน้าเว็บไซต์?", options: ["โครงสร้างและเนื้อหาของเว็บเพจ", "การจัดการฐานข้อมูลบนเซิร์ฟเวอร์", "การคำนวณทางสถิติขั้นสูง", "การออกแบบวงจรไฟฟ้า"], answer: 0, hint: "ใบ้: HTML เป็นภาษามาร์กอัปหลักที่ใช้สร้างโครงร่างหัวข้อ ย่อหน้า รูปภาพ และลิงก์บนเว็บ", explanation: "HTML (HyperText Markup Language) ใช้สร้างโครงสร้างและเนื้อหาของหน้าเว็บ ส่วน CSS ใช้ตกแต่งรูปแบบและสีสัน" },
+            { q: "CSS มีหน้าที่หลักในการทำสิ่งใดบนเว็บไซต์?", options: ["จัดรูปแบบ สีสัน และเลย์เอาต์ของหน้าเว็บ", "เชื่อมต่อฐานข้อมูล SQL", "ส่งอีเมลอัตโนมัติ", "คอมไพล์โค้ด C++"], answer: 0, hint: "ใบ้: ย่อมาจาก Cascading Style Sheets คำว่า 'Style' บอกใบ้เรื่องการตกแต่ง", explanation: "CSS ใช้กำหนดรูปแบบการแสดงผล เช่น สี ขนาดตัวอักษร พื้นหลัง และการจัดวางเลย์เอาต์ของหน้าเว็บ" },
+            { q: "ในระบบไฟล์คอมพิวเตอร์ นามสกุล `.pdf` นิยมใช้สำหรับไฟล์ลักษณะใด?", options: ["เอกสารที่คงรูปแบบการแสดงผลไว้เหมือนต้นฉบับ", "ไฟล์เสียงเพลง", "ไฟล์วิดีโอความละเอียดสูง", "ไฟล์ไดรเวอร์การ์ดจอ"], answer: 0, hint: "ใบ้: ย่อมาจาก Portable Document Format มักใช้ส่งเอกสารที่ไม่ต้องการให้หน้าตาเพี้ยน", explanation: "ไฟล์ `.pdf` นิยมใช้กับเอกสารที่ต้องการรักษาการจัดหน้า ตัวอักษร และรูปแบบให้แสดงผลเหมือนต้นฉบับในทุกอุปกรณ์" },
+            { q: "บิต (Bit) 1 ตัว สามารถแสดงสถานะที่แตกต่างกันได้กี่แบบ?", options: ["2 แบบ (0 และ 1)", "1 แบบ", "8 แบบ", "10 แบบ"], answer: 0, hint: "ใบ้: เลขฐานสองมีเพียง 0 และ 1 เท่านั้น", explanation: "1 Bit แสดงได้ 2 สถานะ คือ 0 หรือ 1 (ปิดหรือเปิด / เท็จหรือจริง)" },
+            { q: "ตัวแปรชนิด Boolean สามารถเก็บค่าใดได้บ้าง?", options: ["True หรือ False", "จำนวนเต็มบวกและลบ", "ข้อความตัวอักษรยาวๆ", "เลขทศนิยม"], answer: 0, hint: "ใบ้: เป็นค่าความจริงทางตรรกะ มีแค่สองค่าตรงข้ามกัน", explanation: "ชนิดข้อมูล Boolean เก็บค่าความจริงได้ 2 ค่า คือ True (จริง) หรือ False (เท็จ)" },
+            { q: "หากเขียนลูป `for i = 1 to 5` จะทำงานกี่รอบ?", options: ["5 รอบ", "4 รอบ", "6 รอบ", "ไม่จำกัดรอบ"], answer: 0, hint: "ใบ้: นับเลขจำนวนเต็มตั้งแต่ 1, 2, 3, 4 จนถึง 5", explanation: "ลูปที่นับจาก 1 ถึง 5 แบบเพิ่มทีละ 1 จะทำงานทั้งหมด 5 รอบ (i เป็น 1, 2, 3, 4, 5)" },
+            { q: "ข้อใดคือความหมายของ 'อัลกอริทึม (Algorithm)'?", options: ["ลำดับขั้นตอนที่ชัดเจนในการแก้ปัญหา", "ภาษาคอมพิวเตอร์สำหรับสร้างเว็บ", "อุปกรณ์เชื่อมต่อเครือข่ายไร้สาย", "โปรแกรมสำหรับแต่งรูปภาพ"], answer: 0, hint: "ใบ้: ลองนึกถึงสูตรทำอาหารหรือขั้นตอนการแก้ปัญหาทีละลำดับ", explanation: "อัลกอริทึมคือลำดับขั้นตอนหรือวิธีแก้ปัญหาอย่างเป็นระบบและชัดเจน เพื่อให้ได้ผลลัพธ์ตามต้องการ" },
+            { q: "ในทางคอมพิวเตอร์ 'Bug' หมายถึงอะไร?", options: ["ข้อผิดพลาดในโค้ดหรือการทำงานของโปรแกรม", "แมลงที่เข้าไปในเคสคอมพิวเตอร์", "หน่วยความจำสำรอง", "สายเชื่อมต่อจอภาพ"], answer: 0, hint: "ใบ้: เวลาโปรแกรมทำงานผิดพลาดหรือค้าง คนเขียนโค้ดมักเรียกสิ่งนี้ว่าบั๊ก", explanation: "Bug คือข้อผิดพลาดหรือจุดบกพร่องในโค้ดหรือการทำงานของโปรแกรมที่ทำให้ผลลัพธ์ไม่เป็นไปตามที่คาดไว้" },
+            { q: "การอัปเดตซอฟต์แวร์สม่ำเสมอมีประโยชน์สำคัญอย่างไร?", options: ["อุดช่องโหว่ด้านความปลอดภัยและแก้ไขข้อผิดพลาด (Bug)", "ทำให้พื้นที่ฮาร์ดดิสก์เพิ่มขึ้นเอง", "ทำให้ไม่ต้องชาร์จแบตเตอรี่", "เปลี่ยนแป้นพิมพ์เป็นระบบสัมผัส"], answer: 0, hint: "ใบ้: ผู้พัฒนาจะออกแพตช์มาปิดรูรั่วและแก้ปัญหาที่พบในเวอร์ชันก่อนหน้า", explanation: "การอัปเดตซอฟต์แวร์ช่วยแก้ไขบั๊ก ปรับปรุงประสิทธิภาพ และอุดช่องโหว่ด้านความปลอดภัยที่อาจถูกโจมตี" },
+            { q: "ในตารางคำนวณ (Excel/Sheets) สูตร `=AVERAGE(A1:A3)` ใช้ทำอะไร?", options: ["หาค่าเฉลี่ยของตัวเลขในช่วงเซลล์ A1 ถึง A3", "หาค่ามากที่สุดในช่วงเซลล์", "นับจำนวนเซลล์ที่ว่าง", "รวมข้อความเป็นประโยคเดียว"], answer: 0, hint: "ใบ้: คำว่า Average ในภาษาอังกฤษแปลว่า 'ค่าเฉลี่ย'", explanation: "ฟังก์ชัน `AVERAGE` ใช้คำนวณหาค่าเฉลี่ยเลขคณิตของข้อมูลตัวเลขในช่วงเซลล์ที่กำหนด" },
+            { q: "หาก 3 คนทำคะแนนได้ 5, 7 และ 9 คะแนน ค่าเฉลี่ยของกลุ่มนี้คือเท่าไร?", options: ["7", "6", "8", "21"], answer: 0, hint: "ใบ้: จับคะแนนทั้ง 3 คนมาบวกกัน แล้วหารด้วยจำนวนคน (3 คน)", explanation: "ผลรวมคือ 5 + 7 + 9 = 21 เมื่อหารด้วย 3 คนจะได้ค่าเฉลี่ยเท่ากับ 21 / 3 = 7 คะแนน" },
+            { q: "เทคโนโลยี IoT (Internet of Things) คือแนวคิดใด?", options: ["อุปกรณ์ต่างๆ เชื่อมต่ออินเทอร์เน็ตเพื่อรับ-ส่งข้อมูลและสั่งงานร่วมกัน", "การใช้สายเคเบิลใยแก้วนำแสงใต้มหาสมุทร", "ระบบปฏิบัติการสำหรับพิมพ์เอกสาร", "การบีบอัดวิดีโอความละเอียดสูง"], answer: 0, hint: "ใบ้: คำว่า Things ในที่นี้หมายถึงสิ่งของหรืออุปกรณ์ต่างๆ ที่เชื่อมโยงกันผ่านอินเทอร์เน็ต", explanation: "IoT คือการเชื่อมต่ออุปกรณ์และสิ่งของต่างๆ เช่น เซ็นเซอร์ เครื่องใช้ไฟฟ้า ยานพาหนะ เข้ากับอินเทอร์เน็ตเพื่อรับส่งและแลกเปลี่ยนข้อมูล" },
+            { q: "ก่อนโพสต์รูปภาพของเพื่อนลงโซเชียลมีเดีย ควรคำนึงถึงสิ่งใดเป็นอันดับแรก?", options: ["ขออนุญาตและเคารพความเป็นส่วนตัวของผู้อื่น", "ใส่แฮชแท็กให้มากที่สุด", "โพสต์ตอนดึกเสมอ", "ไม่ต้องสนใจความรู้สึกคนอื่น"], answer: 0, hint: "ใบ้: ภาพนั้นอาจกระทบความเป็นส่วนตัวหรือความรู้สึกของเพื่อนที่อยู่ในรูป", explanation: "ควรขออนุญาตและเคารพความเป็นส่วนตัวของผู้อื่นก่อนเผยแพร่ภาพหรือข้อมูลของบุคคลอื่นบนโลกออนไลน์" },
+            { q: "ข่าวปลอมหรือข้อมูลบิดเบือนบนโลกออนไลน์ควรตรวจสอบอย่างไร?", options: ["ตรวจสอบแหล่งที่มาที่น่าเชื่อถือ เปรียบเทียบหลายสำนัก และเช็กวันที่", "เชื่อทันทีหากมีคนกดไลก์เยอะ", "แชร์ต่อทันทีเพื่อเตือนเพื่อน", "ดูเฉพาะหัวข้อข่าวที่เร้าอารมณ์"], answer: 0, hint: "ใบ้: อย่าเพิ่งเชื่อหรือแชร์ทันที ให้เช็กต้นตอและเทียบข้อมูลหลายแหล่ง", explanation: "ควรตรวจสอบแหล่งที่มาที่น่าเชื่อถือ เปรียบเทียบข้อมูลจากหลายแหล่ง และดูวันเวลาของข่าวก่อนเชื่อหรือส่งต่อ" },
+            { q: "ข้อใดคือหัวใจสำคัญของการทำงานเป็นทีมในฐานกิจกรรมค่าย?", options: ["แบ่งหน้าที่ สื่อสารรับฟัง และช่วยกันตรวจสอบคำตอบให้รอบคอบ", "ให้คนใดคนหนึ่งทำทั้งหมดโดยไม่ปรึกษากัน", "รีบกดส่งคำตอบโดยไม่อ่านโจทย์", "แข่งกันทำคะแนนให้ต่างคนต่างได้"], answer: 0, hint: "ใบ้: ช่วยกันคิด ช่วยกันดู และแบ่งปันความรับผิดชอบร่วมกัน", explanation: "การทำงานเป็นทีมที่ดีเกิดจากการแบ่งหน้าที่ สื่อสารรับฟังกัน และช่วยกันตรวจสอบความถูกต้องก่อนตัดสินใจ" }
+        ];
+
+        // 30 MEDIUM Questions (ระดับกลาง ม.ต้นปลาย - ม.ปลาย)
+        const mediumQuestions = [
+            { q: "เลขฐานสอง 1011 มีค่าเท่ากับเท่าไรในเลขฐานสิบ?", options: ["11", "9", "13", "7"], answer: 0, hint: "ใบ้: กระจายค่าประจำหลักจากขวาไปซ้ายคือ 1, 2, 4, 8 แล้วบวกเฉพาะหลักที่เป็น 1", explanation: "1011₂ = (1×8) + (0×4) + (1×2) + (1×1) = 8 + 0 + 2 + 1 = 11" },
+            { q: "เลขฐานสอง 10000 มีค่าเท่ากับเท่าไรในเลขฐานสิบ?", options: ["16", "8", "32", "10"], answer: 0, hint: "ใบ้: 1 ตามด้วยศูนย์ 4 ตัว คือ 2 ยกกำลัง 4", explanation: "10000₂ = 1×2⁴ = 16 ในระบบเลขฐานสิบ" },
+            { q: "เลขฐานสิบหก `A` มีค่าเท่ากับเท่าไรในเลขฐานสิบ?", options: ["10", "11", "12", "15"], answer: 0, hint: "ใบ้: ในเลขฐานสิบหก ตัวอักษร A-F แทนค่า 10-15 ตามลำดับ (A เริ่มที่ 10)", explanation: "ในเลขฐานสิบหก (Hexadecimal) ค่า 0–9 ใช้ตัวเลขปกติ และ A = 10, B = 11, C = 12, D = 13, E = 14, F = 15" },
+            { q: "เลขฐานสิบหก `F` มีค่าเท่ากับเท่าไรในเลขฐานสิบ?", options: ["15", "16", "14", "10"], answer: 0, hint: "ใบ้: F คือตัวอักษรตัวสุดท้ายของชุดเลขฐานสิบหก (10 ถึง 15)", explanation: "ในเลขฐานสิบหก `F` มีค่าเท่ากับ 15 ในเลขฐานสิบ" },
+            { q: "ลอจิกเกต (Logic Gate) ชนิด AND จะให้ผลลัพธ์เป็น 1 (จริง) เมื่อใด?", options: ["เมื่ออินพุตทุกตัวเป็น 1", "เมื่ออินพุตอย่างน้อยหนึ่งตัวเป็น 1", "เมื่ออินพุตทุกตัวเป็น 0", "เมื่ออินพุตมีค่าต่างกัน"], answer: 0, hint: "ใบ้: คำว่า AND แปลว่า 'และ' ทุกเงื่อนไขต้องเป็นจริงพร้อมกัน", explanation: "AND gate จะให้ค่าเป็น 1 ก็ต่อเมื่ออินพุตทุกตัวมีค่าเป็น 1 พร้อมกัน" },
+            { q: "ลอจิกเกต (Logic Gate) ชนิด OR จะให้ผลลัพธ์เป็น 0 (เท็จ) เมื่อใด?", options: ["เมื่ออินพุตทุกตัวเป็น 0", "เมื่ออินพุตทุกตัวเป็น 1", "เมื่ออินพุตตัวใดตัวหนึ่งเป็น 0", "เมื่ออินพุตไม่เท่ากัน"], answer: 0, hint: "ใบ้: คำว่า OR แปลว่า 'หรือ' ถ้าไม่มีตัวไหนเป็นจริงเลย ผลลัพธ์จะเป็นเท็จ", explanation: "OR gate จะให้ค่าเป็น 0 เมื่ออินพุตทุกตัวเป็น 0 เท่านั้น หากมีตัวใดตัวหนึ่งเป็น 1 ผลลัพธ์จะเป็น 1" },
+            { q: "ลอจิกเกต NOT ทำหน้าที่ใด?", options: ["กลับค่าความจริง (0 เป็น 1, 1 เป็น 0)", "คูณค่าบิตเข้าด้วยกัน", "บวกค่าบิตเข้าด้วยกัน", "หน่วงเวลาสัญญาณ"], answer: 0, hint: "ใบ้: เป็นเกตที่มีอินพุตตัวเดียวและทำหน้าที่ 'กลับค่า' ให้ตรงข้าม", explanation: "NOT gate (Inverter) ทำหน้าที่กลับค่าบิต จาก 0 เป็น 1 และจาก 1 เป็น 0" },
+            { q: "ตัวดำเนินการ XOR (Exclusive OR) ให้ผลลัพธ์เป็น 1 เมื่อใด?", options: ["เมื่ออินพุตทั้งสองตัวมีค่าแตกต่างกัน (0 กับ 1 หรือ 1 กับ 0)", "เมื่ออินพุตเป็น 1 ทั้งคู่", "เมื่ออินพุตเป็น 0 ทั้งคู่", "เมื่อไม่มีอินพุต"], answer: 0, hint: "ใบ้: Exclusive แปลว่าจำเพาะ — เกตนี้จะให้ค่า 1 เมื่อค่าอินพุต 'ต่างกัน'", explanation: "XOR จะให้ผลลัพธ์เป็น 1 เมื่ออินพุตทั้งสองมีค่าต่างกัน (0 กับ 1 หรือ 1 กับ 0) และให้ 0 เมื่อเหมือนกัน" },
+            { q: "ในภาษา Python คำสั่ง `print(2 ** 3 + 1)` ให้ผลลัพธ์เป็นเท่าไร?", options: ["9", "7", "12", "8"], answer: 0, hint: "ใบ้: `**` คือการยกกำลัง ทำ 2 ยกกำลัง 3 ก่อน แล้วค่อยบวก 1", explanation: "2 ** 3 ได้ 8 จากนั้นบวก 1 ได้ผลลัพธ์เป็น 9" },
+            { q: "ในภาษา Python คำสั่ง `len(['A', 'B', 'C', 'D'])` ให้ค่าเท่าใด?", options: ["4", "3", "5", "Error"], answer: 0, hint: "ใบ้: `len()` ใช้หาจำนวนสมาชิกในลิสต์ นับดูว่าในวงเล็บเหลี่ยมมีกี่ตัว", explanation: "ลิสต์ `['A', 'B', 'C', 'D']` มีสมาชิก 4 ตัว ดังนั้น `len(...)` จึงคืนค่า 4" },
+            { q: "หาก `x = 17` และ `y = 5` ในภาษา Python ค่าของ `x % y` คือเท่าไร?", options: ["2", "3", "5", "12"], answer: 0, hint: "ใบ้: เครื่องหมาย `%` (Modulo) คือการหา 'เศษจากการหาร'", explanation: "17 หารด้วย 5 ได้ 3 เศษ 2 ดังนั้น `17 % 5` มีค่าเท่ากับ 2" },
+            { q: "หาก `x = 17` และ `y = 5` ในภาษา Python ค่าของ `x // y` คือเท่าไร?", options: ["3", "3.4", "2", "4"], answer: 0, hint: "ใบ้: เครื่องหมาย `//` (Floor Division) คือการหารเอาเฉพาะ 'ผลหารที่เป็นจำนวนเต็ม'", explanation: "17 หารด้วย 5 แบบปัดเศษลง (Floor division) ได้ผลลัพธ์เป็น 3" },
+            { q: "โครงสร้างควบคุมแบบใดที่ใช้ตรวจสอบเงื่อนไขเพื่อเลือกทำเส้นทางใดเส้นทางหนึ่ง?", options: ["Selection (if / else)", "Sequential (ตามลำดับ)", "Recursion", "Compilation"], answer: 0, hint: "ใบ้: เมื่อมีทางแยกตามเงื่อนไข เช่น ถ้าฝนตกให้กางร่ม ถ้าไม่ตกให้เดินต่อ", explanation: "โครงสร้างแบบเลือก (Selection) ใช้ตรวจสอบเงื่อนไข เช่น if / else เพื่อเลือกทำคำสั่งตามเงื่อนไขที่กำหนด" },
+            { q: "ข้อใดคือโครงสร้างข้อมูลแบบ LIFO (เข้าทีหลัง ออกก่อน)?", options: ["Stack", "Queue", "Array", "Graph"], answer: 0, hint: "ใบ้: ลองนึกถึงกองหนังสือหรือกองจาน — จานที่วางทีหลังสุดจะถูกหยิบออกไปใช้ก่อน", explanation: "Stack ทำงานแบบ LIFO (Last-In, First-Out) ข้อมูลที่ใส่ทีหลังสุดจะถูกนำออกมาก่อน" },
+            { q: "ข้อใดคือโครงสร้างข้อมูลแบบ FIFO (เข้าก่อน ออกก่อน)?", options: ["Queue", "Stack", "Tree", "Set"], answer: 0, hint: "ใบ้: ลองนึกถึงแถวซื้อของ — คนที่มาต่อคิวก่อนจะได้รับบริการก่อน", explanation: "Queue ทำงานแบบ FIFO (First-In, First-Out) ข้อมูลที่เข้ามาก่อนจะถูกนำออกไปก่อน" },
+            { q: "DNS (Domain Name System) มีหน้าที่หลักคืออะไร?", options: ["แปลงชื่อเว็บไซต์ (เช่น example.com) เป็น IP Address", "ป้องกันไวรัสในฮาร์ดดิสก์", "เพิ่มความเร็วสัญญาณ Wi-Fi", "บีบอัดไฟล์รูปภาพ"], answer: 0, hint: "ใบ้: เหมือนสมุดรายชื่อที่ช่วยแปลชื่อเว็บที่คนจำง่ายให้เป็นหมายเลขที่อยู่ของเครื่องบนเน็ต", explanation: "DNS ทำหน้าที่แปลงชื่อโดเมน (Domain Name) ที่มนุษย์อ่านเข้าใจง่าย เช่น google.com ไปเป็นเลข IP Address" },
+            { q: "อุปกรณ์ใดทำหน้าที่หาเส้นทางและส่งต่อข้อมูลระหว่างเครือข่าย?", options: ["Router", "Webcam", "Scanner", "Speaker"], answer: 0, hint: "ใบ้: ชื่ออุปกรณ์บ่งบอกถึงการกำหนดเส้นทาง (Route) ข้อมูล", explanation: "Router ทำหน้าที่เชื่อมต่อเครือข่ายและเลือกเส้นทางส่งต่อแพ็กเก็ตข้อมูลไปยังปลายทาง" },
+            { q: "IPv4 มีขนาดกี่บิต?", options: ["32 บิต", "64 บิต", "128 บิต", "16 บิต"], answer: 0, hint: "ใบ้: IPv4 มักเขียนเป็นตัวเลข 4 ชุด ชุดละ 8 บิต (4 × 8 = ?)", explanation: "IPv4 มีขนาด 32 บิต แบ่งเป็น 4 ส่วน ส่วนละ 8 บิต (Octet) เช่น 192.168.1.1" },
+            { q: "Firewall ในระบบเครือข่ายทำหน้าที่อะไร?", options: ["ตรวจสอบและกรองการรับ-ส่งข้อมูลตามกฎความปลอดภัย", "จ่ายไฟสำรองให้คอมพิวเตอร์", "แปลงสัญญาณดิจิทัลเป็นเสียงลำโพง", "จัดเรียงไฟล์ในโฟลเดอร์"], answer: 0, hint: "ใบ้: เหมือนกำแพงกั้นไฟหรือด่านตรวจคัดกรองทราฟฟิกเข้า-ออกเครือข่าย", explanation: "Firewall ทำหน้าที่ตรวจสอบและกรองทราฟฟิกเครือข่ายตามกฎเกณฑ์ เพื่อป้องกันการเข้าถึงหรือการโจมตีที่ไม่พึงประสงค์" },
+            { q: "มัลแวร์ประเภท Ransomware มักทำสิ่งใดกับข้อมูลของผู้ใช้?", options: ["เข้ารหัสล็อกไฟล์และเรียกค่าไถ่", "เร่งความเร็วพัดลมระบายความร้อน", "แปลภาษาหน้าเว็บอัตโนมัติ", "เพิ่มพื้นที่ว่างในฮาร์ดดิสก์"], answer: 0, hint: "ใบ้: คำว่า Ransom แปลว่า 'ค่าไถ่'", explanation: "Ransomware จะเข้ารหัสล็อกไฟล์หรือระบบของผู้ใช้ ทำให้เปิดใช้งานไม่ได้ และเรียกค่าไถ่เพื่อแลกกับการปลดล็อก" },
+            { q: "การโจมตีแบบ DDoS มีเป้าหมายหลักเพื่ออะไร?", options: ["ส่งคำขอ/ทราฟฟิกจำนวนมากทำให้ระบบหรือเซิร์ฟเวอร์ล่มใช้งานไม่ได้", "ปรับความสว่างหน้าจอจากระยะไกล", "แปลงไฟล์เอกสารเป็นไฟล์เสียง", "สำรองข้อมูลขึ้นคลาวด์"], answer: 0, hint: "ใบ้: ย่อมาจาก Distributed Denial of Service — ทำให้บริการถูกปฏิเสธหรือใช้งานไม่ได้", explanation: "DDoS คือการส่งคำขอหรือปริมาณทราฟฟิกมหาศาลจากหลายแหล่งพร้อมกัน เพื่อทำให้เซิร์ฟเวอร์หรือระบบล่มใช้งานไม่ได้" },
+            { q: "คำสั่ง `git commit` ในระบบ Git ทำหน้าที่อะไร?", options: ["บันทึกชุดการเปลี่ยนแปลงลงในประวัติของโปรเจกต์", "ลบ Repository ทิ้งทั้งหมด", "ติดตั้งแพ็กเกจใหม่ให้คอมพิวเตอร์", "ปิดเครื่องเซิร์ฟเวอร์"], answer: 0, hint: "ใบ้: เป็นการบันทึก snapshot ของการเปลี่ยนแปลงลงในประวัติของ repository", explanation: "`git commit` ใช้บันทึกการเปลี่ยนแปลงที่เตรียมไว้ (Staged) ลงในประวัติเวอร์ชันของโปรเจกต์ใน Git" },
+            { q: "JSON (JavaScript Object Notation) นิยมใช้เพื่ออะไร?", options: ["แลกเปลี่ยนและจัดเก็บข้อมูลที่มีโครงสร้างอ่านง่าย", "เรนเดอร์ภาพ 3 มิติความละเอียดสูง", "ควบคุมไดรเวอร์การ์ดจอ", "สแกนหาไวรัสในหน่วยความจำ"], answer: 0, hint: "ใบ้: เป็นรูปแบบข้อมูลแบบ key-value ที่ทั้งคนและโปรแกรมอ่านง่าย มักใช้ส่งข้อมูลระหว่างเว็บกับ API", explanation: "JSON เป็นรูปแบบข้อมูลที่มีโครงสร้างแบบคู่คีย์-ค่า (Key-Value) นิยมใช้แลกเปลี่ยนและจัดเก็บข้อมูลระหว่างระบบ" },
+            { q: "API (Application Programming Interface) เปรียบเสมือนอะไร?", options: ["ตัวกลางรับ-ส่งคำสั่งและข้อมูลระหว่างซอฟต์แวร์หรือระบบต่างๆ", "สายไฟต่อเข้ากับปลั๊กผนัง", "แผ่นซีดีเก็บข้อมูลสำรอง", "ปุ่มเปิด-ปิดเครื่อง"], answer: 0, hint: "ใบ้: เหมือนพนักงานเสิร์ฟที่รับออเดอร์จากลูกค้าไปบอกครัว แล้วนำอาหารกลับมาเสิร์ฟ", explanation: "API คือชุดของฟังก์ชันหรือกฎเกณฑ์ที่เป็นตัวกลางให้ซอฟต์แวร์หรือระบบต่างๆ สื่อสารและแลกเปลี่ยนข้อมูลกันได้" },
+            { q: "ในตารางข้อมูล (Database) 'Primary Key' มีคุณสมบัติสำคัญอย่างไร?", options: ["ใช้ระบุแต่ละแถวให้ไม่ซ้ำกันและไม่เป็นค่าว่าง", "ใช้เก็บไฟล์วิดีโอขนาดใหญ่ที่สุด", "ใช้เปลี่ยนสีพื้นหลังของตาราง", "ใช้ซ่อนข้อมูลทั้งหมดจากผู้ใช้"], answer: 0, hint: "ใบ้: ใช้เป็นรหัสหลักประจำแต่ละแถวในตาราง ต้องไม่ซ้ำกันและเว้นว่างไม่ได้", explanation: "Primary Key ใช้ระบุตัวตนของแต่ละแถวในตารางฐานข้อมูลให้ไม่ซ้ำกัน (Unique) และต้องไม่เป็นค่าว่าง (Not NULL)" },
+            { q: "ภาษา SQL ใช้สำหรับงานด้านใดเป็นหลัก?", options: ["จัดการและสอบถามข้อมูลในฐานข้อมูลเชิงสัมพันธ์", "วาดภาพกราฟิก 3 มิติ", "ควบคุมการหมุนของมอเตอร์หุ่นยนต์", "ตัดต่อเสียงดนตรี"], answer: 0, hint: "ใบ้: ย่อมาจาก Structured Query Language ใช้ดึง เพิ่ม แก้ไข และจัดการข้อมูลในตาราง", explanation: "SQL (Structured Query Language) ใช้สำหรับสร้าง ค้นหา เพิ่ม แก้ไข และจัดการข้อมูลในฐานข้อมูลเชิงสัมพันธ์" },
+            { q: "ในระบบปฏิบัติการ Linux คำสั่ง `ls` ใช้ทำอะไร?", options: ["แสดงรายชื่อไฟล์และโฟลเดอร์ในไดเรกทอรีปัจจุบัน", "ปิดเครื่องคอมพิวเตอร์ทันที", "เปลี่ยนรหัสผ่านผู้ดูแลระบบ", "ทดสอบความเร็วอินเทอร์เน็ต"], answer: 0, hint: "ใบ้: ย่อมาจาก List ใช้ดูรายการสิ่งของที่อยู่ในโฟลเดอร์ปัจจุบัน", explanation: "คำสั่ง `ls` ใน Linux/Unix ใช้แสดงรายชื่อไฟล์และโฟลเดอร์ที่อยู่ในไดเรกทอรีปัจจุบัน" },
+            { q: "ข้อใดคือขั้นตอนแรกของกระบวนการคิดเชิงคำนวณ (Computational Thinking)?", options: ["การย่อยปัญหา (Decomposition)", "การเขียนโค้ดภาษา C", "การอัปโหลดขึ้นเว็บ", "การพิมพ์รายงาน"], answer: 0, hint: "ใบ้: เจอปัญหาใหญ่ซับซ้อน สิ่งแรกที่ควรทำคือแบ่งซอยให้เป็นชิ้นเล็กๆ", explanation: "การย่อยปัญหา (Decomposition) เป็นการแยกปัญหาใหญ่ที่ซับซ้อนออกเป็นปัญหาย่อยๆ เพื่อให้เข้าใจและแก้ได้ง่ายขึ้น" },
+            { q: "การคัดกรองเฉพาะรายละเอียดที่จำเป็นต่อการแก้ปัญหาและละส่วนที่ไม่เกี่ยวข้องเรียกว่าอะไร?", options: ["Abstraction (การคิดเชิงนามธรรม)", "Compilation", "Formatting", "Booting"], answer: 0, hint: "ใบ้: เป็นการดึงสาระสำคัญออกมาและตัดรายละเอียดปลีกย่อยที่ไม่เกี่ยวออกไป", explanation: "Abstraction (การคิดเชิงนามธรรม) คือการมุ่งเน้นเฉพาะข้อมูลและรายละเอียดที่จำเป็นต่อการแก้ปัญหา และละเว้นส่วนที่ไม่เกี่ยวข้อง" },
+            { q: "ข้อใดคือความหมายของ 'Latency' หรือ 'Ping' ในเครือข่าย?", options: ["ระยะเวลาหน่วงที่ข้อมูลใช้เดินทางไป-กลับระหว่างต้นทางกับปลายทาง", "ความจุสูงสุดของฮาร์ดดิสก์", "จำนวนพิกเซลบนหน้าจอ", "ความสว่างของหลอดไฟ"], answer: 0, hint: "ใบ้: เวลาเล่นเกมออนไลน์แล้วแล็ก ตัวเลข ms ที่ขึ้นคือความหน่วงของการรับ-ส่งข้อมูล", explanation: "Latency (หรือ Ping) คือระยะเวลาที่ข้อมูลใช้เดินทางจากต้นทางไปยังปลายทางและกลับมา มักวัดเป็นมิลลิวินาที (ms)" }
+        ];
+
+        // 30 HARD Questions (ระดับท้าทาย ม.ปลาย / แข่งขัน / สอวน. เบื้องต้น)
+        const hardQuestions = [
+            { q: "ความซับซ้อนเชิงเวลาของ Binary Search ในกรณีแย่ที่สุดคือข้อใด?", options: ["O(log n)", "O(n)", "O(n^2)", "O(1)"], answer: 0, hint: "ใบ้: แต่ละก้าวของการค้นหาจะตัดพื้นที่ข้อมูลลงครึ่งหนึ่งเสมอ", explanation: "Binary Search แบ่งครึ่งข้อมูลในแต่ละครั้ง จึงใช้เวลาสูงสุดประมาณ log₂(n) ขั้นตอน หรือ O(log n)" },
+            { q: "การค้นหาแบบ Binary Search ใช้ได้กับข้อมูลที่มีลักษณะอย่างไร?", options: ["ข้อมูลที่เรียงลำดับแล้ว", "ข้อมูลแบบสุ่มเท่านั้น", "ข้อมูลที่เป็นข้อความภาษาไทยเท่านั้น", "ข้อมูลที่มีขนาดไม่เกิน 10 ตัว"], answer: 0, hint: "ใบ้: เราจะรู้ได้อย่างไรว่าคำตอบอยู่ครึ่งซ้ายหรือครึ่งขวาถ้าข้อมูลยังเรียงมั่วอยู่?", explanation: "Binary Search ต้องใช้กับข้อมูลที่เรียงลำดับแล้ว (เช่น น้อยไปมาก หรือมากไปน้อย) เพื่อเปรียบเทียบค่ากลางและตัดครึ่งได้" },
+            { q: "การออกแบบอัลกอริทึมแบบ 'Divide and Conquer' คือแนวคิดใด?", options: ["แบ่งปัญหาย่อย แก้ทีละส่วน แล้วรวมคำตอบ", "สุ่มลองผิดลองถูกจนกว่าจะเจอ", "ทำซ้ำคำสั่งเดิมโดยไม่มีเงื่อนไข", "ใช้หน่วยความจำให้มากที่สุด"], answer: 0, hint: "ใบ้: แบ่งปัญหาใหญ่ -> แก้ปัญหาย่อย -> รวมผลลัพธ์เข้าด้วยกัน", explanation: "Divide and Conquer คือการแบ่งปัญหาออกเป็นปัญหาย่อยที่คล้ายกัน แก้แต่ละส่วน แล้วรวมคำตอบย่อยเป็นคำตอบใหญ่" },
+            { q: "อัลกอริทึม Dijkstra ใช้แก้ปัญหาใด?", options: ["หาเส้นทางที่สั้นที่สุดในกราฟที่มีน้ำหนักไม่ติดลบ", "บีบอัดไฟล์รูปภาพ JPEG", "สร้างรหัสผ่านแบบสุ่ม", "จัดรูปแบบเอกสาร Word"], answer: 0, hint: "ใบ้: นึกถึงการหาเส้นทางสั้นที่สุดบนแผนที่หรือกราฟที่มีระยะทาง/ต้นทุนเป็นบวก", explanation: "อัลกอริทึมของ Dijkstra ใช้หาเส้นทางที่มีน้ำหนักรวมน้อยที่สุด (Shortest Path) จากจุดเริ่มต้นไปยังโหนดอื่นในกราฟที่น้ำหนักไม่ติดลบ" },
+            { q: "การเขียนฟังก์ชันที่เรียกใช้งานตัวเองเรียกว่าอะไร?", options: ["Recursion", "Iteration", "Inheritance", "Encapsulation"], answer: 0, hint: "ใบ้: ฟังก์ชันที่เรียกตัวมันเองซ้ำจนกว่าจะถึงเงื่อนไขหยุด (Base Case)", explanation: "Recursion คือเทคนิคที่ฟังก์ชันเรียกใช้งานตัวเองโดยมีเงื่อนไขหยุดเพื่อป้องกันการเรียกซ้ำไม่รู้จบ" },
+            { q: "ความซับซ้อนเชิงเวลาเฉลี่ยของ Merge Sort คือข้อใด?", options: ["O(n log n)", "O(n^2)", "O(n)", "O(log n)"], answer: 0, hint: "ใบ้: แบ่งครึ่งข้อมูลแบบ log n ชั้น และผสานข้อมูลในแต่ละชั้นใช้เวลาเชิงเส้น O(n)", explanation: "Merge Sort แบ่งข้อมูลเป็นชั้นๆ (O(log n)) และรวมกลับ (O(n)) จึงมีความซับซ้อนเวลาเฉลี่ยและกรณีแย่ที่สุดเป็น O(n log n)" },
+            { q: "เลขฐานสอง `110101` มีค่าเท่ากับเท่าไรในเลขฐานสิบ?", options: ["53", "45", "51", "57"], answer: 0, hint: "ใบ้: ค่าประจำหลักจากขวาไปซ้ายคือ 1, 2, 4, 8, 16, 32 บวกเฉพาะหลักที่เป็น 1", explanation: "110101₂ = 32 + 16 + 0 + 4 + 0 + 1 = 53" },
+            { q: "เลขฐานสิบ `42` เขียนเป็นเลขฐานสองได้ตรงกับข้อใด?", options: ["101010", "110010", "100110", "101100"], answer: 0, hint: "ใบ้: ลองแยก 42 เป็นผลบวกของเลขยกกำลังของ 2: 32 + 8 + 2", explanation: "42 = 32 + 8 + 2 = 2⁵ + 2³ + 2¹ ซึ่งตรงกับเลขฐานสอง 101010" },
+            { q: "นิพจน์ตรรกะ `NOT (A AND B)` สมมูลกับข้อใดตามกฎของ De Morgan?", options: ["(NOT A) OR (NOT B)", "(NOT A) AND (NOT B)", "A OR B", "A XOR B"], answer: 0, hint: "ใบ้: กระจาย NOT เข้าไปในวงเล็บ แล้วกลับเครื่องหมาย AND เป็น OR", explanation: "ตามกฎของ De Morgan: ¬(A ∧ B) ≡ (¬A) ∨ (¬B) หรือ (NOT A) OR (NOT B)" },
+            { q: "พอร์ตมาตรฐานของ HTTPS และ SSH คือหมายเลขใดตามลำดับ?", options: ["443 และ 22", "80 และ 21", "443 และ 25", "8080 และ 22"], answer: 0, hint: "ใบ้: HTTPS มักใช้พอร์ต 443 ส่วน SSH สำหรับรีโมตเชลล์ใช้พอร์ต 22", explanation: "พอร์ตมาตรฐานของ HTTPS คือ 443 และของ SSH (Secure Shell) คือ 22" },
+            { q: "IPv6 มีขนาดกี่บิต?", options: ["128 บิต", "32 บิต", "64 บิต", "256 บิต"], answer: 0, hint: "ใบ้: ยาวกว่า IPv4 (32 บิต) ถึง 4 เท่า", explanation: "IPv6 มีความยาว 128 บิต ทำให้มีจำนวนแอดเดรสมากกว่า IPv4 อย่างมหาศาล" },
+            { q: "การทำ Hashing ต่างจากการ Encryption อย่างไร?", options: ["Hashing เป็นฟังก์ชันทางเดียว (One-way) ไม่ถอดรหัสย้อนกลับตรงๆ", "Encryption ไม่ต้องใช้คีย์หรืออัลกอริทึม", "Hashing ใช้สำหรับแสดงภาพบนหน้าจอ", "เหมือนกันทุกประการ"], answer: 0, hint: "ใบ้: Hash เปรียบเสมือนลายนิ้วมือดิจิทัลของข้อมูล ไม่ได้ออกแบบมาให้ถอดกลับเป็นต้นฉบับเหมือนการเข้ารหัส", explanation: "Hashing แปลงข้อมูลให้เป็นค่า Hash ความยาวคงที่แบบทางเดียว (One-way) ส่วน Encryption เข้ารหัสเพื่อถอดกลับมาเป็นข้อมูลเดิมได้เมื่อมีกุญแจ" },
+            { q: "การเข้ารหัสแบบ Symmetric Encryption ต่างจาก Asymmetric อย่างไร?", options: ["Symmetric ใช้กุญแจเดียวกันทั้งเข้ารหัสและถอดรหัส", "Asymmetric ใช้กุญแจดอกเดียวเท่านั้น", "Symmetric ใช้ได้เฉพาะกับรูปภาพ", "Asymmetric ไม่ปลอดภัย"], answer: 0, hint: "ใบ้: Symmetric ใช้กุญแจ 'เหมือนกัน/ชุดเดียวกัน' ส่วน Asymmetric ใช้คู่กุญแจ Public/Private คนละดอก", explanation: "Symmetric Encryption ใช้กุญแจเดียวกันทั้งเข้ารหัสและถอดรหัส ขณะที่ Asymmetric ใช้กุญแจสาธารณะ (Public Key) และกุญแจส่วนตัว (Private Key) คู่กัน" },
+            { q: "SQL Injection เกิดจากสาเหตุใด?", options: ["นำข้อมูลที่ผู้ใช้กรอกไปต่อเป็นคำสั่ง SQL โดยไม่ตรวจสอบความถูกต้อง", "สาย LAN ขาดกลางทาง", "แบตเตอรี่เสื่อมสภาพ", "หน้าจอแสดงผลผิดเพี้ยน"], answer: 0, hint: "ใบ้: ผู้โจมตีแทรกคำสั่ง SQL ลงในช่องรับข้อมูลที่ไม่ได้กรองหรือใช้ Parameterized Query", explanation: "SQL Injection เกิดจากการนำอินพุตของผู้ใช้ไปต่อเป็นคำสั่ง SQL โดยตรงโดยไม่ตรวจสอบหรือแยกข้อมูลออกจากคำสั่ง" },
+            { q: "ช่องโหว่ XSS (Cross-Site Scripting) เกี่ยวข้องกับสิ่งใด?", options: ["การแทรกสคริปต์ (เช่น JavaScript) ที่ไม่ปลอดภัยเข้าไปรันบนหน้าเว็บของเหยื่อ", "การตัดสายไฟเซิร์ฟเวอร์", "การเปลี่ยนภาษาในเครื่อง", "การลดขนาดภาพ"], answer: 0, hint: "ใบ้: เป็นการฝังโค้ดสคริปต์ฝั่งไคลเอนต์ให้ไปรันในเบราว์เซอร์ของผู้ใช้งานคนอื่น", explanation: "XSS เกิดเมื่อแอปพลิเคชันเว็บนำข้อมูลจากผู้ใช้มาแสดงผลโดยไม่ sanitize ทำให้ผู้โจมตีแทรกสคริปต์ (เช่น JavaScript) ให้รันบนเบราว์เซอร์ของเหยื่อได้" },
+            { q: "ใน Machine Learning อาการ 'Overfitting' คืออะไร?", options: ["โมเดลจำข้อมูลฝึกซ้อมละเอียดเกินไป ทำให้ทายข้อมูลใหม่ได้ไม่แม่นยำ", "โมเดลใช้เวลาประมวลผลน้อยเกินไป", "ข้อมูลฝึกซ้อมมีจำนวนมากเกิน 100 ไฟล์", "หน้าจอแสดงกราฟผิดสี"], answer: 0, hint: "ใบ้: เหมือนท่องจำเฉลยแบบฝึกหัดเป๊ะๆ แต่พอเจอข้อสอบใหม่ที่พลิกแพลงกลับทำไม่ได้", explanation: "Overfitting คือการที่โมเดลเรียนรู้รายละเอียดและสัญญาณรบกวนในข้อมูลเทรนมากเกินไป ทำให้ประสิทธิภาพลดลงเมื่อเจอข้อมูลใหม่ที่ไม่เคยเห็น" },
+            { q: "Unsupervised Learning เหมาะกับงานลักษณะใด?", options: ["จัดกลุ่มข้อมูลที่ไม่มีป้ายกำกับ (Clustering)", "ทำนายราคาบ้านจากข้อมูลย้อนหลังที่มีเฉลยชัดเจน", "จำแนกภาพแมวกับสุนัขที่มีป้ายกำกับครบ", "คำนวณภาษีเงินได้"], answer: 0, hint: "ใบ้: ข้อมูลไม่มีเฉลยหรือป้ายกำกับ (Label) บอกไว้ล่วงหน้า ระบบต้องหาโครงสร้างหรือกลุ่มเอง", explanation: "Unsupervised Learning ใช้กับข้อมูลที่ไม่มีป้ายกำกับ เช่น การจัดกลุ่มข้อมูล (Clustering) หรือการลดมิติข้อมูล" },
+            { q: "แนวคิด Object-Oriented Programming (OOP) คำว่า 'Inheritance' หมายถึงอะไร?", options: ["การสืบทอดคุณสมบัติและพฤติกรรมจากคลาสแม่ไปยังคลาสลูก", "การลบตัวแปรออกจากหน่วยความจำ", "การแปลงเลขฐานสองเป็นฐานสิบหก", "การเชื่อมต่อ Wi-Fi อัตโนมัติ"], answer: 0, hint: "ใบ้: เหมือนลูกที่ได้รับคุณสมบัติบางอย่างถ่ายทอดมาจากพ่อแม่", explanation: "Inheritance (การสืบทอด) คือการให้คลาสลูก (Subclass) รับคุณสมบัติและเมธอดจากคลาสแม่ (Superclass) เพื่อนำกลับมาใช้ซ้ำและต่อยอดได้" },
+            { q: "แนวคิด OOP คำว่า 'Encapsulation' หมายถึงอะไร?", options: ["การห่อหุ้มข้อมูลและเมธอดไว้ภายในคลาสและควบคุมการเข้าถึง", "การสร้างอินสแตนซ์หลายตัวพร้อมกัน", "การลบตัวแปรโกลบอล", "การแปลงโค้ดเป็นภาษาเครื่อง"], answer: 0, hint: "ใบ้: เหมือนแคปซูลยาที่ห่อหุ้มตัวยาไว้ข้างในและกำหนดช่องทางเข้าถึงอย่างเหมาะสม", explanation: "Encapsulation (การห่อหุ้ม) คือการรวมข้อมูลและเมธอดที่ทำงานกับข้อมูลนั้นไว้ในคลาสเดียวกัน และจำกัดการเข้าถึงโดยตรงจากภายนอก" },
+            { q: "ในภาษา C++ ตัวชี้ (Pointer) เก็บค่าอะไรไว้ภายในตัวแปร?", options: ["ที่อยู่หน่วยความจำ (Memory Address) ของตัวแปรอื่น", "ค่าทศนิยมความละเอียดสูงเสมอ", "ชื่อไฟล์ของโปรแกรม", "รหัสผ่านของระบบปฏิบัติการ"], answer: 0, hint: "ใบ้: เวลาใช้เครื่องหมาย `&` หน้าตัวแปรใน C++ จะได้ตำแหน่งที่อยู่ของตัวแปรนั้นในหน่วยความจำ", explanation: "Pointer เก็บค่า Memory Address (ตำแหน่งที่อยู่ของหน่วยความจำ) ของข้อมูลหรือตัวแปรอื่น" },
+            { q: "โครงสร้างข้อมูล Binary Search Tree (BST) มีคุณสมบัติอย่างไร?", options: ["โหนดฝั่งซ้ายมีค่าน้อยกว่าโหนดแม่ และฝั่งขวามีค่ามากกว่าโหนดแม่", "ทุกโหนดต้องมีลูก 3 โหนดเสมอ", "ข้อมูลในโหนดต้องเรียงจากมากไปน้อยจากบนลงล่าง", "ไม่สามารถเพิ่มข้อมูลใหม่ได้"], answer: 0, hint: "ใบ้: นึกถึงกฎการจัดเรียงซ้ายน้อยกว่า ขวามากกว่า ในแต่ละโหนดของต้นไม้", explanation: "ใน BST โหนดลูกด้านซ้ายจะมีค่าน้อยกว่าโหนดพ่อแม่ และโหนดลูกด้านขจะมีค่ามากกว่าโหนดพ่อแม่ ช่วยให้ค้นหาได้เร็ว" },
+            { q: "ข้อใดคือความแตกต่างระหว่าง TCP และ UDP?", options: ["TCP มีการตรวจสอบความถูกต้องและลำดับข้อมูล ส่วน UDP ส่งเร็วกว่าแต่ไม่การันตีการถึง", "UDP ช้ากว่า TCP เสมอ", "TCP ใช้สำหรับส่งภาพนิ่งเท่านั้น", "UDP เข้ารหัสข้อมูลอัตโนมัติ"], answer: 0, hint: "ใบ้: ตัวหนึ่งเน้นความครบถ้วนเชื่อถือได้ ส่วนอีกตัวเน้นส่งเร็วลดความหน่วง", explanation: "TCP เป็นโปรโตคอลแบบ Connection-oriented ที่ตรวจสอบการส่งครบถ้วนและเรียงลำดับข้อมูล ส่วน UDP ส่งเร็วกว่าแต่ไม่การันตีการส่งถึงหรือลำดับ" },
+            { q: "ในระบบปฏิบัติการ 'Deadlock' หมายถึงสถานการณ์ใด?", options: ["โปรเซสตั้งแต่ 2 ตัวขึ้นไปรอทรัพยากรที่อีกฝ่ายถือครองอยู่จนทำงานต่อไม่ได้", "ฮาร์ดดิสก์เต็ม 100%", "หน้าจอค้างเพราะสายหลวม", "คีย์บอร์ดกดไม่ติด"], answer: 0, hint: "ใบ้: ต่างฝ่ายต่างถือสิ่งที่อีกฝ่ายต้องการ และไม่มีใครยอมปล่อยก่อน ทำให้ค้างรออยู่แบบนั้น", explanation: "Deadlock เกิดขึ้นเมื่อโปรเซสตั้งแต่ 2 ตัวขึ้นไปถือครองทรัพยากรและรอทรัพยากรที่อีกฝ่ายถืออยู่ ทำให้ไม่สามารถดำเนินการต่อไปได้" },
+            { q: "Git Branch ใช้เพื่อวัตถุประสงค์ใดในการพัฒนาซอฟต์แวร์?", options: ["แยกสายการทำงานเพื่อพัฒนาฟีเจอร์ใหม่โดยไม่กระทบโค้ดหลัก", "ลบประวัติการแก้ไขทั้งหมด", "บีบอัดรูปภาพในโปรเจกต์", "เปลี่ยนภาษาโปรแกรมอัตโนมัติ"], answer: 0, hint: "ใบ้: เหมือนแตกแขนงกิ่งไม้ออกไปทดลองทำฟีเจอร์ใหม่ก่อนค่อยผสานกลับเข้าสายหลัก", explanation: "Branch ใช้สร้างสายงานแยกอิสระเพื่อพัฒนาฟีเจอร์หรือแก้ไขบั๊กโดยไม่รบกวนโค้ดหลัก จนกว่าจะพร้อมจึงค่อย Merge" },
+            { q: "รหัสสถานะ HTTP `404` หมายถึงอะไร?", options: ["ไม่พบหน้าเว็บหรือทรัพยากรที่ร้องขอ (Not Found)", "เซิร์ฟเวอร์ทำงานสำเร็จสมบูรณ์", "ไม่มีสิทธิ์เข้าถึง (Forbidden)", "เซิร์ฟเวอร์ล่ม (Internal Server Error)"], answer: 0, hint: "ใบ้: เวลาเปิดลิงก์เสียหรือหน้าที่ถูกลบไปแล้ว มักเจอเลขรหัสนี้", explanation: "HTTP 404 (Not Found) หมายถึงไม่พบหน้าเว็บหรือทรัพยากรตาม URL ที่ร้องขอบนเซิร์ฟเวอร์" },
+            { q: "รหัสสถานะ HTTP `500` หมายถึงอะไร?", options: ["เกิดข้อผิดพลาดภายในฝั่งเซิร์ฟเวอร์ (Internal Server Error)", "ไม่พบหน้าเว็บที่ร้องขอ", "เปลี่ยนเส้นทางถาวร", "รหัสผ่านถูกต้อง"], answer: 0, hint: "ใบ้: เลขขึ้นต้นด้วย 5 มักหมายถึงปัญหาที่เกิดขึ้นฝั่งเซิร์ฟเวอร์", explanation: "HTTP 500 (Internal Server Error) หมายถึงเกิดข้อผิดพลาดภายในระบบของเซิร์ฟเวอร์ขณะประมวลผลคำขอ" },
+            { q: "การโจมตีแบบ Man-in-the-Middle (MitM) คืออะไร?", options: ["ผู้โจมตีแอบดักฟังหรือแก้ไขข้อมูลระหว่างการสื่อสารของสองฝ่าย", "การเดารหัสผ่านจากพจนานุกรม", "การส่งอีเมลขยะจำนวนมาก", "การลบไฟล์ในเครื่องตัวเอง"], answer: 0, hint: "ใบ้: มีผู้ไม่หวังดีเข้ามาอยู่ตรงกลางระหว่างผู้ส่งกับผู้รับข้อมูล", explanation: "MitM คือการที่ผู้โจมตีแทรกตัวอยู่ระหว่างการสื่อสารของสองฝ่าย เพื่อดักฟัง อ่าน หรือแก้ไขข้อมูลที่ส่งหากัน" },
+            { q: "ประโยชน์ของการสำรองข้อมูล (Backup) แบบ 3-2-1 คือข้อใด?", options: ["มีข้อมูล 3 ชุด บนสื่อ 2 ชนิด และเก็บนอกสถานที่ 1 ชุด", "สำรองข้อมูลทุก 3 นาที เป็นเวลา 2 ชั่วโมง วันละ 1 ครั้ง", "ใช้ฮาร์ดดิสก์ 3 ลูก ต่อกับคอมพิวเตอร์ 2 เครื่อง", "เก็บไฟล์ไว้ในถังขยะ 3 วัน"], answer: 0, hint: "ใบ้: ตัวเลข 3, 2, 1 บอกจำนวนชุดข้อมูล จำนวนชนิดสื่อเก็บ และจำนวนชุดที่อยู่นอกสถานที่", explanation: "กฎ Backup 3-2-1 คือมีข้อมูลสำรองรวม 3 ชุด เก็บบนสื่อต่างชนิดกันอย่างน้อย 2 แบบ และเก็บไว้นอกสถานที่ (Off-site/Cloud) 1 ชุด" },
+            { q: "ในวิทยาการข้อมูล 'Normalization' ของข้อมูลตัวเลขมีจุดประสงค์หลักเพื่ออะไร?", options: ["ปรับสเกลค่าข้อมูลให้อยู่ในช่วงมาตรฐานเดียวกันก่อนนำไปเทรนโมเดล", "ลบคอลัมน์ที่เป็นตัวเลขทิ้งทั้งหมด", "เรียงลำดับตัวอักษร A-Z", "เปลี่ยนชนิดไฟล์เป็น PDF"], answer: 0, hint: "ใบ้: ปรับค่าตัวเลขที่มีหน่วยหรือช่วงกว้างต่างกันให้อยู่ในมาตราส่วนเดียวกัน", explanation: "Normalization ปรับสเกลของข้อมูลให้อยู่ในช่วงมาตรฐานเดียวกัน เพื่อช่วยให้การคำนวณหรือเทรนโมเดลเสถียรและแม่นยำขึ้น" },
+            { q: "อัลกอริทึม Greedy (ละโมบ) มีหลักการทำงานอย่างไร?", options: ["เลือกทางเลือกที่ดีที่สุดเฉพาะหน้าในแต่ละขั้นโดยหวังว่าจะได้คำตอบรวมที่ดีที่สุด", "คำนวณทุกความเป็นไปได้ทั้งหมดแบบ Brute Force", "สุ่มเลือกคำตอบทุกครั้ง", "ย้อนกลับไปแก้ทุกขั้นตอนเสมอ"], answer: 0, hint: "ใบ้: ในแต่ละขั้นตอนจะเลือกสิ่งที่ดีที่สุดเฉพาะหน้า ณ ขณะนั้น", explanation: "Greedy Algorithm เลือกทางเลือกที่ดีที่สุดในแต่ละขั้นตอนย่อย (Local Optimum) โดยหวังว่าจะนำไปสู่ผลลัพธ์ที่ดีในภาพรวม" }
+        ];
+
+        const DIFF_LABELS = {
+            easy: { text: "ง่าย", badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
+            medium: { text: "ปานกลาง", badgeClass: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" },
+            hard: { text: "ยาก", badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/40" },
+            mixed: { text: "ผสม (ง่าย+กลาง+ยาก)", badgeClass: "bg-purple-500/20 text-purple-300 border-purple-500/40" }
+        };
+
+        // State Variables
+        let teamSize = 3; // 2, 3 or 4
+        let passThreshold = 6;
+        let timeLimitMinutes = 1; // 1 to 5 minutes per person
+        let groupName = '';
+        let membersData = []; // [{ name, difficulty }]
+        let memberScores = [];
+        let currentMemberIdx = 0;
+
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let currentScore = 0;
+        let selectedOption = null;
+        let isAnswered = false;
+        let hintsRemaining = 3; // 3 hints per person
+        let hintUsedThisQuestion = false;
+        let hintsUsedTotal = 0;
+        let timerInterval = null;
+        let timeLeft = 60; // 1 minute (60 seconds) per person!
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            setTeamSize(teamSize);
+            checkDeviceLockState();
+            generateQRCodeModal();
+        });
+
+        function loadSettings() {
+            try {
+                const savedSettings = JSON.parse(localStorage.getItem('cs_camp_quiz_settings_v6') || 'null');
+                if (savedSettings) {
+                    if (savedSettings.passThreshold) {
+                        passThreshold = parseFloat(savedSettings.passThreshold);
+                    }
+                    if (savedSettings.timeLimitMinutes) {
+                        const t = parseInt(savedSettings.timeLimitMinutes, 10);
+                        if (t >= 1 && t <= 5) timeLimitMinutes = t;
+                    }
+                }
+            } catch(e) {}
+            updateThresholdDisplay();
+        }
+
+        function updateThresholdDisplay() {
+            const badge = document.getElementById('display-threshold-badge');
+            if (badge) {
+                badge.innerText = `${passThreshold.toFixed(1)} / 10 คะแนน`;
+            }
+            const timeBadge = document.getElementById('display-time-badge');
+            if (timeBadge) {
+                timeBadge.innerText = String(timeLimitMinutes);
+            }
+            const startBtnTime = document.getElementById('start-btn-time-text');
+            if (startBtnTime) {
+                startBtnTime.innerText = String(timeLimitMinutes);
+            }
+        }
+
+        function openStaffSettingsModal() {
+            const pwd = prompt("สำหรับพี่สตาฟ: กรอกรหัสผ่าน (1234) เพื่อตั้งค่าเกณฑ์ผ่านและเวลา");
+            if (pwd === STAFF_PIN) {
+                document.getElementById('modal-pass-threshold').value = String(passThreshold);
+                document.getElementById('modal-time-limit').value = String(timeLimitMinutes);
+                document.getElementById('staff-settings-modal').classList.remove('hidden');
+            } else if (pwd !== null) {
+                alert("รหัสผ่านไม่ถูกต้อง!");
+            }
+        }
+
+        function closeStaffSettingsModal() {
+            document.getElementById('staff-settings-modal').classList.add('hidden');
+        }
+
+        function saveStaffSettingsFromModal() {
+            passThreshold = parseFloat(document.getElementById('modal-pass-threshold').value);
+            const selectedMins = parseInt(document.getElementById('modal-time-limit').value, 10);
+            timeLimitMinutes = (selectedMins >= 1 && selectedMins <= 5) ? selectedMins : 1;
+            localStorage.setItem('cs_camp_quiz_settings_v6', JSON.stringify({
+                passThreshold: passThreshold,
+                timeLimitMinutes: timeLimitMinutes
+            }));
+            updateThresholdDisplay();
+            closeStaffSettingsModal();
+            alert(`บันทึกเรียบร้อย: เกณฑ์ผ่าน ${passThreshold.toFixed(1)} / 10 คะแนน • เวลาคนละ ${timeLimitMinutes} นาที`);
+        }
+
+        function setTeamSize(size) {
+            teamSize = size;
+            [2, 3, 4].forEach(s => {
+                const btn = document.getElementById(`btn-size-${s}`);
+                if (s === size) {
+                    btn.className = "py-2.5 px-3 rounded-xl border-2 border-cyan-500 bg-cyan-500/15 text-cyan-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition";
+                } else {
+                    btn.className = "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition";
+                }
+            });
+
+            renderMemberInputs();
+        }
+
+        function renderMemberInputs() {
+            const container = document.getElementById('members-inputs');
+            container.innerHTML = `<label class="block text-xs font-semibold text-slate-300">รายชื่อสมาชิกทั้ง ${teamSize} คน และระดับความยากที่แต่ละคนเลือก *</label>`;
+
+            for (let i = 0; i < teamSize; i++) {
+                const row = document.createElement('div');
+                row.className = "grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800";
+                row.innerHTML = `
+                    <div class="sm:col-span-7">
+                        <input type="text" id="member-input-${i}" placeholder="คนที่ ${i + 1}: ชื่อ-สกุล และชั้น (เช่น ด.ช.ธนา ม.2)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-cyan-500 transition">
+                    </div>
+                    <div class="sm:col-span-5">
+                        <select id="member-diff-${i}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-cyan-300 font-semibold focus:outline-none focus:border-cyan-500 transition">
+                            <option value="easy">ระดับ: ง่าย</option>
+                            <option value="medium" selected>ระดับ: ปานกลาง</option>
+                            <option value="hard">ระดับ: ยาก</option>
+                            <option value="mixed">ระดับ: ผสม</option>
+                        </select>
+                    </div>
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        function shuffle(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function buildQuestionsForDifficulty(diff) {
+            let pool = [];
+            if (diff === 'easy') {
+                pool = shuffle(easyQuestions).slice(0, 10);
+            } else if (diff === 'medium') {
+                pool = shuffle(mediumQuestions).slice(0, 10);
+            } else if (diff === 'hard') {
+                pool = shuffle(hardQuestions).slice(0, 10);
+            } else {
+                // mixed: 4 easy + 3 medium + 3 hard = 10 questions
+                const ePart = shuffle(easyQuestions).slice(0, 4);
+                const mPart = shuffle(mediumQuestions).slice(0, 3);
+                const hPart = shuffle(hardQuestions).slice(0, 3);
+                pool = shuffle([...ePart, ...mPart, ...hPart]);
+            }
+
+            return pool.map(q => {
+                const optionsWithOrigIndex = q.options.map((opt, idx) => ({ text: opt, isCorrect: idx === q.answer }));
+                const shuffledOpts = shuffle(optionsWithOrigIndex);
+                return {
+                    q: q.q,
+                    options: shuffledOpts.map(o => o.text),
+                    answer: shuffledOpts.findIndex(o => o.isCorrect),
+                    hint: q.hint || "",
+                    explanation: q.explanation || ""
+                };
+            });
+        }
+
+        function checkDeviceLockState() {
+            const lockStatus = localStorage.getItem('cs_quiz_device_lock_v6');
+            if (lockStatus === 'PASSED' || lockStatus === 'FAILED') {
+                showLockedScreen(lockStatus);
+            }
+        }
+
+        function validateGroupForm() {
+            const gName = document.getElementById('group-name').value.trim();
+            const list = [];
+            for (let i = 0; i < teamSize; i++) {
+                const nameVal = document.getElementById(`member-input-${i}`).value.trim();
+                const diffVal = document.getElementById(`member-diff-${i}`).value;
+                if (!nameVal) {
+                    document.getElementById('reg-error').classList.remove('hidden');
+                    return null;
+                }
+                list.push({ name: nameVal, difficulty: diffVal });
+            }
+
+            if (!gName) {
+                document.getElementById('reg-error').classList.remove('hidden');
+                return null;
+            }
+
+            document.getElementById('reg-error').classList.add('hidden');
+            return { gName, list };
+        }
+
+        function startGroupSession() {
+            const lockStatus = localStorage.getItem('cs_quiz_device_lock_v6');
+            if (lockStatus === 'PASSED' || lockStatus === 'FAILED') {
+                showLockedScreen(lockStatus);
+                return;
+            }
+
+            const formVal = validateGroupForm();
+            if (!formVal) return;
+
+            groupName = formVal.gName;
+            membersData = formVal.list;
+            memberScores = [];
+            currentMemberIdx = 0;
+
+            beginSingleMemberQuiz(0);
+        }
+
+        function beginSingleMemberQuiz(memberIndex) {
+            currentMemberIdx = memberIndex;
+            currentIndex = 0;
+            currentScore = 0;
+            hintsRemaining = 3; // Reset 3 hints for each member
+            hintUsedThisQuestion = false;
+            hintsUsedTotal = 0;
+            timeLeft = timeLimitMinutes * 60; // 1 to 5 minutes per person
+
+            const member = membersData[memberIndex];
+            currentQuestions = buildQuestionsForDifficulty(member.difficulty);
+
+            document.getElementById('screen-select').classList.add('hidden');
+            document.getElementById('screen-handoff').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+
+            document.getElementById('quiz-group-tag').innerText = groupName;
+            document.getElementById('quiz-member-tag').innerText = `คนที่ ${memberIndex + 1}/${teamSize}: ${member.name}`;
+
+            const diffInfo = DIFF_LABELS[member.difficulty] || DIFF_LABELS.medium;
+            const diffBadge = document.getElementById('quiz-diff-badge');
+            diffBadge.innerText = `ระดับ: ${diffInfo.text}`;
+            diffBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${diffInfo.badgeClass}`;
+
+            startTimer();
+            renderQuestion();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const timerBox = document.getElementById('timer-box');
+            timerBox.classList.remove('text-rose-400', 'border-rose-500/50', 'animate-pulse');
+            timerBox.classList.add('text-cyan-400', 'border-slate-700');
+
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishSingleMemberQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timer-display').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            if (timeLeft <= 15) {
+                const timerBox = document.getElementById('timer-box');
+                timerBox.classList.remove('text-cyan-400', 'border-slate-700');
+                timerBox.classList.add('text-rose-400', 'border-rose-500/50', 'animate-pulse');
+            }
+        }
+
+        function updateHintButtonUI() {
+            const badge = document.getElementById('hint-count-badge');
+            const btnHint = document.getElementById('btn-hint');
+            if (badge) badge.innerText = String(hintsRemaining);
+            if (btnHint) {
+                const canUse = hintsRemaining > 0 && !hintUsedThisQuestion && !isAnswered;
+                btnHint.disabled = !canUse;
+                btnHint.classList.toggle('opacity-40', !canUse);
+                btnHint.classList.toggle('cursor-not-allowed', !canUse);
+            }
+        }
+
+        function useHint() {
+            if (hintsRemaining <= 0 || hintUsedThisQuestion || isAnswered) return;
+            const qData = currentQuestions[currentIndex];
+            hintsRemaining--;
+            hintUsedThisQuestion = true;
+            hintsUsedTotal++;
+
+            const hintBox = document.getElementById('hint-box');
+            const hintText = document.getElementById('hint-text');
+            hintText.innerText = qData.hint || "ลองพิจารณาคำสำคัญในโจทย์และเทียบกับตัวเลือกครับ";
+            hintBox.classList.remove('hidden');
+            updateHintButtonUI();
+        }
+
+        function renderQuestion() {
+            selectedOption = null;
+            isAnswered = false;
+            hintUsedThisQuestion = false;
+
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('explanation-box').classList.add('hidden');
+            updateHintButtonUI();
+
+            const btnNext = document.getElementById('btn-next');
+            btnNext.disabled = true;
+            btnNext.innerText = (currentIndex === 9) ? "ส่งคำตอบของคนนี้" : "ข้อถัดไป";
+
+            const qData = currentQuestions[currentIndex];
+            document.getElementById('quiz-progress-text').innerText = `ข้อ ${currentIndex + 1} / 10`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentIndex + 1) / 10) * 100}%`;
+            document.getElementById('question-text').innerText = `${currentIndex + 1}. ${qData.q}`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            const prefixes = ['ก.', 'ข.', 'ค.', 'ง.'];
+
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800/80 hover:border-slate-700 transition flex items-center gap-3 group";
+                btn.onclick = () => selectOption(idx, btn);
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold group-hover:bg-cyan-500 group-hover:text-slate-950 transition">${prefixes[idx]}</span>
+                    <span class="text-sm text-slate-200 flex-grow">${opt}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function selectOption(index, btnEl) {
+            if (isAnswered) return;
+            isAnswered = true;
+            selectedOption = index;
+            updateHintButtonUI();
+
+            const qData = currentQuestions[currentIndex];
+            const isCorrect = index === qData.answer;
+            const container = document.getElementById('options-container');
+            const prefixes = ['ก.', 'ข.', 'ค.', 'ง.'];
+
+            Array.from(container.children).forEach((child, idx) => {
+                child.disabled = true;
+                child.classList.remove('border-cyan-500', 'bg-cyan-500/10', 'hover:bg-slate-800/80', 'hover:border-slate-700');
+                if (idx === qData.answer) {
+                    child.classList.add('border-emerald-500', 'bg-emerald-500/15');
+                } else if (idx === index && !isCorrect) {
+                    child.classList.add('border-rose-500', 'bg-rose-500/15');
+                } else {
+                    child.classList.add('border-slate-800', 'opacity-60');
+                }
+            });
+
+            if (isCorrect) {
+                currentScore++;
+            } else {
+                const expBox = document.getElementById('explanation-box');
+                const expAns = document.getElementById('explanation-correct-ans');
+                const expDetail = document.getElementById('explanation-detail');
+                expAns.innerText = `เฉลยข้อที่ถูกคือ ${prefixes[qData.answer]} ${qData.options[qData.answer]}`;
+                expDetail.innerText = qData.explanation || "";
+                expBox.classList.remove('hidden');
+            }
+
+            document.getElementById('btn-next').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (!isAnswered) return;
+            currentIndex++;
+            if (currentIndex < 10) {
+                renderQuestion();
+            } else {
+                finishSingleMemberQuiz();
+            }
+        }
+
+        function finishSingleMemberQuiz() {
+            clearInterval(timerInterval);
+            memberScores.push(currentScore);
+
+            if (currentMemberIdx + 1 < teamSize) {
+                document.getElementById('screen-quiz').classList.add('hidden');
+                document.getElementById('screen-handoff').classList.remove('hidden');
+
+                const doneMember = membersData[currentMemberIdx];
+                document.getElementById('handoff-group-title').innerText = `${groupName} (กลุ่ม ${teamSize} คน)`;
+                document.getElementById('handoff-done-msg').innerText = `${doneMember.name} ทำเสร็จแล้ว!`;
+                document.getElementById('handoff-score').innerText = `${currentScore} / 10 คะแนน`;
+
+                const listHtml = memberScores.map((sc, idx) => {
+                    const m = membersData[idx];
+                    const dText = DIFF_LABELS[m.difficulty].text;
+                    return `<div class="flex justify-between text-slate-300"><span>คนที่ ${idx + 1}: ${m.name} <span class="text-slate-400">(${dText})</span></span><span class="font-bold text-cyan-400">${sc} / 10</span></div>`;
+                }).join('');
+                document.getElementById('handoff-scores-list').innerHTML = listHtml;
+
+                const nextIdx = currentMemberIdx + 1;
+                const nextMember = membersData[nextIdx];
+                const nextDiffText = DIFF_LABELS[nextMember.difficulty].text;
+                document.getElementById('btn-next-member').innerHTML =
+                    `ส่งต่อให้คนที่ ${nextIdx + 1}: ${nextMember.name} [ระดับ${nextDiffText}] เริ่มทำ (${timeLimitMinutes} นาที) <i class="fa-solid fa-arrow-right ml-1"></i>`;
+            } else {
+                finalizeGroupResult();
+            }
+        }
+
+        function startNextMemberQuiz() {
+            beginSingleMemberQuiz(currentMemberIdx + 1);
+        }
+
+        function calculateGroupAverage(scoresArray) {
+            const totalPoints = scoresArray.reduce((a, b) => a + b, 0);
+            const rawAvg = totalPoints / scoresArray.length;
+            return Number(rawAvg.toFixed(2));
+        }
+
+        function finalizeGroupResult() {
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-handoff').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            const avgScore = calculateGroupAverage(memberScores);
+            const isPassed = avgScore >= passThreshold;
+            const pointsEarned = isPassed ? 1 : 0;
+            const voucherCodeStr = isPassed ? `GRP-${Math.random().toString(36).substring(2, 7).toUpperCase()}` : '-';
+            const timestamp = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+            const memberNames = membersData.map(m => m.name);
+            const memberDiffs = membersData.map(m => DIFF_LABELS[m.difficulty].text);
+
+            const record = {
+                id: Date.now(),
+                groupName: groupName,
+                teamSize: teamSize,
+                members: memberNames,
+                difficulties: memberDiffs,
+                scores: memberScores,
+                avgScore: avgScore,
+                threshold: passThreshold,
+                status: isPassed ? 'PASSED' : 'FAILED',
+                points: pointsEarned,
+                code: voucherCodeStr,
+                time: timestamp
+            };
+
+            saveToGlobalStaffStorage(record);
+            saveToLeaderboard(record);
+
+            localStorage.setItem('cs_quiz_device_lock_v6', isPassed ? 'PASSED' : 'FAILED');
+            localStorage.setItem('cs_quiz_last_record_v6', JSON.stringify(record));
+
+            const headerEl = document.getElementById('result-header');
+            const voucherCard = document.getElementById('voucher-card');
+            const failedLockSection = document.getElementById('failed-lock-section');
+
+            if (isPassed) {
+                confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+                headerEl.innerHTML = `
+                    <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl border border-emerald-500/30">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-emerald-400">ผ่านเกณฑ์! ได้รับ 1 แต้มประจำกลุ่ม</h3>
+                    <p class="text-xs text-slate-400">คะแนนเฉลี่ยกลุ่ม: <span class="text-amber-300 font-bold text-sm">${avgScore}</span> / 10 (เกณฑ์ผ่าน ${passThreshold} ขึ้นไป)</p>
+                `;
+                voucherCard.classList.remove('hidden');
+                failedLockSection.classList.add('hidden');
+
+                document.getElementById('voucher-group-title').innerText = `${groupName} (กลุ่ม ${teamSize} คน)`;
+                document.getElementById('voucher-members-info').innerHTML = `สมาชิก: ${memberNames.join(' • ')}<br>เฉลี่ยกลุ่ม: ${avgScore} คะแนน`;
+                document.getElementById('voucher-code').innerText = vCode;
+            } else {
+                headerEl.innerHTML = `
+                    <div class="w-16 h-16 bg-rose-500/20 text-rose-400 rounded-full flex items-center justify-center mx-auto text-3xl border border-rose-500/30">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-rose-400">ไม่ผ่านเกณฑ์ — ไม่ได้รับแต้ม</h3>
+                    <p class="text-xs text-slate-400">คะแนนเฉลี่ยกลุ่ม: <span class="text-rose-300 font-bold text-sm">${avgScore}</span> / 10 (ต้องได้ ${passThreshold} ขึ้นไปจึงจะได้แต้ม)</p>
+                `;
+                voucherCard.classList.add('hidden');
+                failedLockSection.classList.remove('hidden');
+            }
+
+            const breakdownHtml = `
+                <div class="font-bold text-cyan-400 mb-1">คะแนนรายบุคคล (${groupName} • กลุ่ม ${teamSize} คน):</div>
+                ${membersData.map((m, i) => `
+                    <div class="flex justify-between items-center text-slate-300 border-b border-slate-800/70 pb-1 last:border-0 last:pb-0">
+                        <span>${i + 1}. ${m.name} <span class="text-[10px] text-slate-400">[${DIFF_LABELS[m.difficulty].text}]</span></span>
+                        <span class="font-semibold text-amber-300">${memberScores[i]} / 10 คะแนน</span>
+                    </div>
+                `).join('')}
+                <div class="flex justify-between pt-1.5 border-t border-slate-700 font-bold text-sm">
+                    <span class="text-white">คะแนนเฉลี่ยรวมทั้งกลุ่ม</span>
+                    <span class="${isPassed ? 'text-emerald-400' : 'text-rose-400'}">${avgScore} / 10</span>
+                </div>
+            `;
+            document.getElementById('member-scores-summary').innerHTML = breakdownHtml;
+        }
+
+        function saveToGlobalStaffStorage(record) {
+            try {
+                let records = JSON.parse(localStorage.getItem('cs_camp_group_records_v6') || '[]');
+                records.push(record);
+                localStorage.setItem('cs_camp_group_records_v6', JSON.stringify(records));
+            } catch(e) {}
+        }
+
+        function saveToLeaderboard(record) {
+            try {
+                let board = JSON.parse(localStorage.getItem('cs_camp_leaderboard_v6') || '[]');
+                const existingIdx = board.findIndex(item => item.groupName.toLowerCase() === record.groupName.toLowerCase());
+                if (existingIdx > -1) {
+                    if (record.avgScore > board[existingIdx].avgScore) {
+                        board[existingIdx] = record;
+                    }
+                } else {
+                    board.push(record);
+                }
+                board.sort((a, b) => b.avgScore - a.avgScore);
+                localStorage.setItem('cs_camp_leaderboard_v6', JSON.stringify(board));
+            } catch(e) {}
+        }
+
+        function toggleLeaderboardModal() {
+            const modal = document.getElementById('leaderboard-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                renderLeaderboard();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard-list');
+            let board = [];
+            try {
+                board = JSON.parse(localStorage.getItem('cs_camp_leaderboard_v6') || '[]');
+            } catch(e) {}
+
+            board.sort((a, b) => b.avgScore - a.avgScore);
+
+            if (board.length === 0) {
+                container.innerHTML = `<div class="text-center text-slate-500 py-8">ยังไม่มีกลุ่มที่บันทึกสถิติคะแนนเฉลี่ย</div>`;
+                return;
+            }
+
+            container.innerHTML = board.map((item, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                const badge = item.status === 'PASSED'
+                    ? '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px] font-bold">ผ่านเกณฑ์ (1 แต้ม)</span>'
+                    : '<span class="bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded-full text-[10px]">ยังไม่ผ่านเกณฑ์</span>';
+
+                return `
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 flex justify-between items-center gap-3">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-amber-300">${medal}</span>
+                                <span class="font-bold text-sm text-cyan-300">${item.groupName}</span>
+                                <span class="text-[10px] text-slate-400">(${item.teamSize} คน)</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400">รายคะแนน: ${(item.scores || []).join(' • ')}</div>
+                            <div class="pt-0.5">${badge}</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-[10px] text-slate-400">เฉลี่ยสูงสุด</div>
+                            <div class="text-2xl font-black text-amber-400">${item.avgScore}</div>
+                            <div class="text-[10px] text-slate-500">เต็ม 10</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showLockedScreen(lockStatus) {
+            document.getElementById('screen-select').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-handoff').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-locked').classList.remove('hidden');
+
+            const iconBox = document.getElementById('locked-icon-box');
+            const titleEl = document.getElementById('locked-title');
+            const descEl = document.getElementById('locked-desc');
+            const areaEl = document.getElementById('locked-voucher-area');
+
+            let rec = null;
+            try {
+                rec = JSON.parse(localStorage.getItem('cs_quiz_last_record_v6') || 'null');
+            } catch(e) {}
+
+            if (lockStatus === 'PASSED') {
+                iconBox.className = "w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl border border-emerald-500/30";
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                titleEl.className = "text-2xl font-bold text-emerald-400";
+                titleEl.innerText = "กลุ่มนี้ผ่านเกณฑ์และได้รับแต้มแล้ว!";
+                descEl.innerText = "ระบบล็อคหน้าจอไว้เพื่อป้องกันการเล่นซ้ำ ต้องให้พี่สตาฟกรอกรหัส 1234 เพื่อปลดล็อคสำหรับกลุ่มถัดไป";
+
+                if (rec) {
+                    document.getElementById('locked-group-name').innerText = `${rec.groupName} (กลุ่ม ${rec.teamSize} คน • เฉลี่ย ${rec.avgScore})`;
+                    areaEl.innerHTML = `
+                        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-amber-300 text-xs space-y-1.5 text-left">
+                            <div class="font-bold text-sm text-amber-400 text-center">ได้รับรางวัลแล้ว: 1 แต้ม (ทุกระดับได้ 1 แต้ม)</div>
+                            <div class="font-mono text-center text-slate-300">รหัสคูปอง: <span class="font-bold text-amber-300">${rec.code}</span></div>
+                            <div class="text-[11px] text-slate-400 border-t border-slate-800 pt-1.5 mt-1.5">
+                                สมาชิก: ${rec.members.join(', ')}
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                iconBox.className = "w-16 h-16 bg-rose-500/20 text-rose-400 rounded-full flex items-center justify-center mx-auto text-3xl border border-rose-500/30";
+                iconBox.innerHTML = '<i class="fa-solid fa-lock"></i>';
+                titleEl.className = "text-2xl font-bold text-rose-400";
+                titleEl.innerText = "ไม่ผ่านเกณฑ์ — ล็อคหน้าจอชั่วคราว";
+                descEl.innerText = "ให้น้องๆ วนไปเล่นฐานอื่นก่อน เมื่อพร้อมแก้ตัวรอบใหม่ให้พี่สตาฟกรอกรหัส 1234 เพื่อปลดล็อคครับ";
+
+                if (rec) {
+                    document.getElementById('locked-group-name').innerText = `${rec.groupName} (เฉลี่ย ${rec.avgScore} / เกณฑ์ ${rec.threshold})`;
+                    areaEl.innerHTML = `
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-slate-300 text-xs">
+                            คะแนนรายคน: ${(rec.scores || []).join(' • ')} (ไม่ได้รับแต้ม)
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function promptStaffUnlock() {
+            const pwd = prompt("สำหรับพี่สตาฟ: กรอกรหัสผ่าน (1234) เพื่อปลดล็อคหน้าจอ");
+            if (pwd === STAFF_PIN) {
+                localStorage.removeItem('cs_quiz_device_lock_v6');
+                localStorage.removeItem('cs_quiz_last_record_v6');
+                alert("ปลดล็อคเรียบร้อย! พร้อมให้กลุ่มถัดไปหรือกลุ่มแก้ตัวเริ่มทำได้");
+                location.reload();
+            } else if (pwd !== null) {
+                alert("รหัสผ่านไม่ถูกต้อง! ไม่สามารถปลดล็อคได้");
+            }
+        }
+
+        function toggleQRModal() {
+            document.getElementById('qr-modal').classList.toggle('hidden');
+        }
+
+        function generateQRCodeModal() {
+            const qrBox = document.getElementById('qrcode-box');
+            qrBox.innerHTML = '';
+            new QRCode(qrBox, {
+                text: window.location.href,
+                width: 160,
+                height: 160,
+                colorDark: "#090d16",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+    </script>
+</body>
+</html>
